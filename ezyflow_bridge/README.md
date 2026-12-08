@@ -77,7 +77,11 @@ meet on Odoo's screens. Nothing of it is repeated here.
   move, since 3.19.0): the serial numbers the warehouse recorded on the units
   as they shipped, one per line, information only, whatever the product's
   traceability; computed per sales order line from its done deliveries, and
-  shown as an optional column on both, behaviour 17.
+  shown as an optional column on both, behaviour 17. Since 3.22.0 the column
+  is headed **SN** and shown only when the **Shipped serial numbers** switch of
+  the EzyFlow settings page is on (`group_ezy_shipped_serials`, an
+  `implied_group` setting on the group of the same name, database-wide, off by
+  default); the switch hides, it never stops the writes.
 - The warehouse's serial numbers (`ezy_warehouse_serials` on the product
   template, since 3.19.0): a checkbox, off by default, on the General
   Information tab of the product form, shown only on a product Odoo does not
@@ -122,8 +126,9 @@ meet on Odoo's screens. Nothing of it is repeated here.
    error names the state. Header changes and cancellation stay with people, so
    a cancellation in Odoo still reaches the WMS.
 7. Visibility. The WMS state is read-only in the transfer form and list; the
-   sales order's delivery status shows the WMS values (refused wins, then
-   cancelled, then the transfer touched last). The Group By menu of the transfers
+   sales order's delivery status shows the WMS values of its deliveries (refused
+   wins, then cancelled, then the delivery touched last; a return of the order
+   never speaks, since 3.21.1). The Group By menu of the transfers
    list offers the WMS state and the one of the sales orders list the delivery
    status, so the refused and cancelled ones sit in buckets of their own.
 8. WMS constraints (per-rule switches since 3.5.0). When a person
@@ -213,18 +218,12 @@ meet on Odoo's screens. Nothing of it is repeated here.
     connector's `tracking_disable`, so the bridge disables it for the connector
     group itself (`models/mail_thread.py`, on `mail.thread` itself, gated by
     Odoo's cached group check).
-11. SMS window (added in 3.7.1). Odoo's `stock_sms` answers the
-    first validation of a delivery to a customer with a phone with a one-time
-    window until someone in the company acknowledges it, and the connector
-    cannot answer a window. When the connector user validates a transfer, the
-    bridge records the window as received for the companies that would show it
-    (a delivery to a customer with a phone, SMS confirmation on;
-    `has_received_warning_stock_sms`, what the window's send button writes)
-    before Odoo checks it (`_pre_action_done_hook` on the transfer). The
-    company's **SMS confirmation** setting in the Inventory settings still
-    decides whether a text goes out; people validating in a company that has
-    not received the window still see it. Does nothing without `stock_sms`.
-    The tests lift Odoo's test-mode skip of the window to see it.
+11. SMS window (added in 3.7.1, retired in 3.21.0). Up to 3.20.0 the bridge
+    recorded `stock_sms`'s one-time window as received when the connector user
+    validated a delivery, so the validation went through and the text went
+    out. The connector now validates with Odoo's own `skip_sms`, which skips
+    the window and the text, and the bridge writes the flag no more; see
+    behaviour 20.
 12. Shop total (added in 3.9.0). A shop order is booked in the currency the
     customer paid in, on the price list the publication names for that currency
     and channel, its amounts written as the shop collected them. The connector
@@ -275,7 +274,8 @@ meet on Odoo's screens. Nothing of it is repeated here.
     administrators and the superuser write `ezy_shipped_serials` on a
     transfer line, on an open or a done transfer alike; anyone else's write is
     refused. The freeze is not involved, no lot or quant follows from it, and
-    a copy of the transfer does not carry it.
+    a copy of the transfer does not carry it. The display switch (3.22.0) is
+    no part of this guard: hidden or shown, the same people write it.
 18. Serial numbers captured by the warehouse (added in 3.19.0).
     `ezy_warehouse_serials`, a boolean on the product template, off by
     default, refused nowhere: tracking may be turned on afterwards and the
@@ -296,6 +296,22 @@ meet on Odoo's screens. Nothing of it is repeated here.
     stored, read-only, readable by the connector group only. A change of the template's image moves the variants'
     write date on 16 like the other template fields above; 18 and later do it
     themselves, and a variant's own image moves its own.
+20. No outward step (added in 3.21.0). When a transfer is done Odoo runs one
+    method, `_send_confirmation_email`, that acts outside Odoo: the
+    confirmation email (`stock`), the confirmation SMS (`stock_sms`), the
+    carrier's label and its check of the shipment (`delivery`, `stock_delivery`
+    from 17), and what a carrier's own module adds there. For the connector
+    user the bridge skips it whole, whatever the company's settings say; a
+    person's validation runs it as Odoo wrote it, and a rule the company wrote
+    on the transfer is not this step. The guard is set on the model's registry
+    class in `_register_hook`, not as an override: `stock_delivery` installs
+    itself, cannot be a dependency (it does not exist on 16) and loads after
+    the bridge on 18 to 20, so an override would be asked after the carrier.
+    With the carrier's call goes what it wrote: the cost on the transfer and,
+    for a delivery method invoiced at real cost, the delivery line of the
+    order. The guard is never removed: a rebuilt registry class gets a fresh
+    one. The tests lift Odoo's test-mode skip of the SMS and watch the
+    carrier below the bridge.
 
 ## Conventions
 

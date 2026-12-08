@@ -1,4 +1,6 @@
 # Part of the EzyFlow connector for Odoo. See LICENSE in the repository root.
+from lxml import etree
+
 from odoo.exceptions import AccessError
 from odoo.tests import tagged
 
@@ -9,8 +11,27 @@ from .common import EzyflowBridgeCase
 class TestShippedSerials(EzyflowBridgeCase):
     """Behaviour 17: the shipped serial numbers of a transfer line, written by
     the connector on an open or a done delivery, refused to a person, gathered
-    per sales order line from its done deliveries, never copied. The same on
-    every series (ADR 0015)."""
+    per sales order line from its done deliveries, never copied. Shown under
+    the heading SN when the Shipped serial numbers setting is on, hidden
+    until then. The same on every series (ADR 0015)."""
+
+    GROUP = "ezyflow_bridge.group_ezy_shipped_serials"
+
+    def _shown(self, model, user):
+        """The shipped serials fields a person meets on a model's form, the
+        lines' list and form included: what the view keeps for that person."""
+        views = self.env[model].with_user(user).get_views([(False, "form")])
+        arch = etree.fromstring(views["views"]["form"]["arch"])
+        return [
+            node
+            for node in arch.xpath("//field[@name='ezy_shipped_serials']")
+            if node.get("invisible") not in ("1", "True")
+            and node.get("column_invisible") not in ("1", "True")
+        ]
+
+    def _show_serials(self, shown):
+        settings = self.env["res.config.settings"].with_user(self.admin_user)
+        settings.create({"group_ezy_shipped_serials": shown}).execute()
 
     def _ship(self, picking):
         """What the connector does with a shipped report: the done quantity
@@ -91,3 +112,55 @@ class TestShippedSerials(EzyflowBridgeCase):
 
         copy = move.with_user(self.admin_user).copy({"ezy_shipped_serials": "SN-3"})
         self.assertEqual(copy.ezy_shipped_serials, "SN-3")
+
+    def test_the_serials_are_hidden_until_the_setting_is_turned_on(self):
+        self.assertFalse(self.env["res.config.settings"].create({}).group_ezy_shipped_serials)
+        for user in (self.warehouse_user, self.admin_user):
+            self.assertFalse(user.has_group(self.GROUP))
+            self.assertFalse(self._shown("stock.picking", user))
+            self.assertFalse(self._shown("sale.order", user))
+
+    def test_the_setting_shows_the_serials_to_every_person_under_the_heading_SN(self):
+        self._show_serials(True)
+
+        self.assertTrue(self.env["res.config.settings"].create({}).group_ezy_shipped_serials)
+        for user in (self.warehouse_user, self.admin_user):
+            self.assertTrue(user.has_group(self.GROUP))
+            [column] = self._shown("stock.picking", user)
+            self.assertEqual(column.get("string"), "SN")
+            self.assertEqual(column.get("optional"), "show")
+            # The order line's column, and the field of the line's form under
+            # its full name.
+            shown = self._shown("sale.order", user)
+            self.assertEqual(sorted(node.get("string") or "" for node in shown), ["", "SN"])
+            [column] = [node for node in shown if node.get("string")]
+            self.assertEqual(column.get("optional"), "show")
+
+        self._show_serials(False)
+
+        self.assertFalse(self.warehouse_user.has_group(self.GROUP))
+        self.assertFalse(self._shown("stock.picking", self.warehouse_user))
+        self.assertFalse(self._shown("sale.order", self.warehouse_user))
+
+    def test_the_serials_are_written_and_read_while_hidden(self):
+        # The setting decides what the screens show, never what is kept.
+        picking = self.confirm_order()
+        self._ship(picking)
+
+        picking.move_ids.with_user(self.connector_user).write({"ezy_shipped_serials": "SN-1"})
+
+        self.assertFalse(self.connector_user.has_group(self.GROUP))
+        line = picking.sale_id.order_line.with_user(self.connector_user)
+        self.assertEqual(line.ezy_shipped_serials, "SN-1")
+
+    def test_the_ezyflow_page_shows_the_setting_in_its_display_block(self):
+        page = self.settings_page()
+
+        block = page.block("ezy_display")
+        self.assertEqual(
+            [title for name, title, _b in page.blocks() if name == "ezy_display"], ["Display"]
+        )
+        self.assertEqual(
+            [sid for sid, _s in page.settings(block)], ["group_ezy_shipped_serials"]
+        )
+        self.assertEqual(len(block.xpath(".//field[@name='group_ezy_shipped_serials']")), 1)

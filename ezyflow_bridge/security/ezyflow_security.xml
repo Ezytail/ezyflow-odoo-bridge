@@ -62,6 +62,16 @@
         </field>
     </record>
 
+    <!-- The EzyFlow settings page shows or hides the SN column, the shipped
+         serial numbers of a delivery's lines and of the sales order lines,
+         through this group: the Shipped serial numbers setting makes every
+         internal user a member, Odoo's own way to show a column on demand
+         (implied_group). It grants no right; no category, so it sits with
+         Odoo's technical groups on every series. -->
+    <record id="group_ezy_shipped_serials" model="res.groups">
+        <field name="name">Show the shipped serial numbers</field>
+    </record>
+
     <!-- Access rights and the S4 record rule are series-specific (ADR 0015):
          Odoo 19 declares them as ir.model.access rows plus an ir.rule, Odoo 20
          merged both into ir.access. The bridge loads security/odoo<series>/

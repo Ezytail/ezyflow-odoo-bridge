@@ -114,6 +114,13 @@
                             <div class="o_setting_right_pane"><div class="text-muted">The sales order report the connector renders as the proforma of this company's orders and forwards to the WMS for shipment paperwork. Empty, Odoo's pro forma invoice.</div><field name="ezy_proforma_report_id" options="{'no_create': True, 'no_open': True}" /></div>
                         </div>
                     </div>
+                    <h2>Display</h2>
+                    <div class="row mt16 o_settings_container" name="ezy_display">
+                        <div class="col-12 col-lg-6 o_setting_box" id="group_ezy_shipped_serials">
+                            <div class="o_setting_left_pane"><field name="group_ezy_shipped_serials" /></div>
+                            <div class="o_setting_right_pane"><label for="group_ezy_shipped_serials" /><div class="text-muted">Show the SN column, the serial numbers the warehouse shipped, on the lines of a delivery and of a sales order. Off, the serial numbers are kept all the same. One choice for the whole database, whichever company is selected.</div></div>
+                        </div>
+                    </div>
                 </div>
             </xpath>
         </field>

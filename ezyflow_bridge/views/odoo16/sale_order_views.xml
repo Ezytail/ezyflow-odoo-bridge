@@ -16,10 +16,10 @@
                 <field name="ezy_total_differs" invisible="1" />
             </xpath>
             <xpath expr="//field[@name='order_line']//tree//field[@name='qty_delivered']" position="after">
-                <field name="ezy_shipped_serials" optional="show" />
+                <field name="ezy_shipped_serials" string="SN" optional="show" groups="ezyflow_bridge.group_ezy_shipped_serials" />
             </xpath>
             <xpath expr="//field[@name='order_line']//form//div[@name='delivered_qty']" position="after">
-                <field name="ezy_shipped_serials" />
+                <field name="ezy_shipped_serials" groups="ezyflow_bridge.group_ezy_shipped_serials" />
             </xpath>
             <xpath expr="//sheet" position="before">
                 <div class="alert alert-warning" role="alert" attrs="{'invisible': [('ezy_total_differs', '=', False)]}">

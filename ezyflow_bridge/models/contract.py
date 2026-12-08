@@ -10,7 +10,9 @@ import re
 
 from odoo.exceptions import ValidationError
 
-# The WMS state, one field on the picking (ADR 0003), in hand-off order.
+# The WMS state, one field on the picking (ADR 0003), in hand-off order. The
+# last key is written on a delivery and on a receipt alike, so the transfer
+# shows it under a word that fits both; the key keeps its first name.
 WMS_STATES = [
     ("ready_for_logistics", "Ready for logistics"),
     ("sent_to_logistics", "Sent to logistics"),
@@ -19,8 +21,12 @@ WMS_STATES = [
     ("preparation_done", "Preparation done"),
     ("refused_by_logistics", "Refused by logistics"),
     ("cancelled_by_logistics", "Cancelled by logistics"),
-    ("shipped", "Shipped"),
+    ("shipped", "Processed by logistics"),
 ]
+
+# The same keys on the sales order's delivery status, which follows the
+# order's deliveries only: there the last one keeps the delivery's word.
+DELIVERY_STATUSES = list({**dict(WMS_STATES), "shipped": "Shipped"}.items())
 
 # A frozen picking (CONTEXT.md): Odoo neither reserves nor unreserves its
 # stock, and only the connector user may change its lines. Ready for logistics

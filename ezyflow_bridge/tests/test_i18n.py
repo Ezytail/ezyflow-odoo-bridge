@@ -1,5 +1,6 @@
 # Part of the EzyFlow connector for Odoo. See LICENSE in the repository root.
 import lxml.html
+from lxml import etree
 
 from odoo import release
 from odoo.exceptions import ValidationError
@@ -118,6 +119,25 @@ class TestI18n(EzyflowBridgeCase):
 
         fields = picking.with_context(lang="en_US").fields_get(["ezy_wms_state"])
         self.assertEqual(fields["ezy_wms_state"]["string"], "WMS state")
+
+    def test_the_shipped_serials_column_reads_ns_in_french(self):
+        settings = self.env["res.config.settings"].with_user(self.admin_user)
+        settings.create({"group_ezy_shipped_serials": True}).execute()
+
+        # The heading of both columns, the transfer's and the order lines'; the
+        # field of the order line's form carries none of its own.
+        for lang, heading in (("fr_FR", "NS"), ("en_US", "SN")):
+            for model in ("stock.picking", "sale.order"):
+                records = self.env[model].with_user(self.admin_user).with_context(lang=lang)
+                views = records.get_views([(False, "form")])
+                arch = etree.fromstring(views["views"]["form"]["arch"])
+                [column] = arch.xpath("//field[@name='ezy_shipped_serials'][@optional]")
+                self.assertEqual(column.get("string"), heading, f"{model} in {lang}")
+        # The field keeps its full name, the one an export or a filter shows.
+        fields = self.env["stock.move"].with_context(lang="fr_FR").fields_get(
+            ["ezy_shipped_serials"]
+        )
+        self.assertEqual(fields["ezy_shipped_serials"]["string"], "Numéros de série expédiés")
 
     def test_a_refusal_is_raised_in_the_language_of_the_person(self):
         too_long = {"name": "Long reference", "default_code": "REFERENCE-TOO-LONG-1"}

@@ -7,7 +7,8 @@
         wake-up keys (ADR 0006), database-wide system parameters, the secret
         behind the password widget; one setting per WMS constraint (ADR 0017),
         Apply stock reports (ADR 0018) and the proforma report (ADR 0016) are
-        fields of the current company. Written to the settings form both series
+        fields of the current company; the Display block shows or hides the
+        shipped serial numbers (ADR 0045) for the whole database. Written to the settings form both series
         share (ADR 0015): an <app> inside the base form, its <block> and
         <setting> elements.
     -->
@@ -119,6 +120,11 @@
                     <block title="Documents" name="ezy_documents">
                         <setting id="ezy_proforma_report_id" help="The sales order report the connector renders as the proforma of this company's orders and forwards to the WMS for shipment paperwork. Empty, Odoo's pro forma invoice.">
                             <field name="ezy_proforma_report_id" options="{'no_create': True, 'no_open': True}" />
+                        </setting>
+                    </block>
+                    <block title="Display" name="ezy_display">
+                        <setting id="group_ezy_shipped_serials" help="Show the SN column, the serial numbers the warehouse shipped, on the lines of a delivery and of a sales order. Off, the serial numbers are kept all the same. One choice for the whole database, whichever company is selected.">
+                            <field name="group_ezy_shipped_serials" />
                         </setting>
                     </block>
                 </app>

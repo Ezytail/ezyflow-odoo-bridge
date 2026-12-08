@@ -6,8 +6,9 @@ class ResConfigSettings(models.TransientModel):
     """The EzyFlow page of the Settings, the one place an administrator
     configures the bridge (ADR 0020): one setting per WMS constraint, Apply
     stock reports (ADR 0018) and the proforma report, all of the current
-    company, and the three wake-up keys (ADR 0006), database-wide system
-    parameters."""
+    company, the three wake-up keys (ADR 0006), database-wide system
+    parameters, and the display of the shipped serial numbers (ADR 0045),
+    database-wide too."""
 
     _inherit = "res.config.settings"
 
@@ -37,6 +38,17 @@ class ResConfigSettings(models.TransientModel):
 
     ezy_apply_stock_reports = fields.Boolean(
         related="company_id.ezy_apply_stock_reports", readonly=False
+    )
+
+    # Odoo's own switch for a column shown on demand: on, every internal user
+    # is a member of the group the SN column asks for. Database-wide, as a
+    # group is; the name must start with group_ for the settings to apply it.
+    group_ezy_shipped_serials = fields.Boolean(
+        string="Shipped serial numbers",
+        implied_group="ezyflow_bridge.group_ezy_shipped_serials",
+        help="Show the SN column, the serial numbers the warehouse shipped, on the lines "
+        "of a delivery and of a sales order. Off, the serial numbers are kept all the "
+        "same.",
     )
 
     ezy_wms_default_code_length = fields.Boolean(

@@ -40,6 +40,37 @@ class TestDeliveryStatus(EzyflowBridgeCase):
         self.set_wms_state(pick, "cancelled_by_logistics")
         self.assertEqual(order.delivery_status, "cancelled_by_logistics")
 
+    def test_a_return_of_the_order_does_not_speak(self):
+        # A return keeps the order: closed by the warehouse it carries the
+        # last state too, and the order would read Shipped for goods coming back.
+        if self.env["ir.module.module"].search_count(
+            [("name", "=", "ezyflow_bridge_legacy_glue"), ("state", "=", "installed")]
+        ):
+            self.skipTest("the legacy module computes the order's status from every transfer")
+        pick, _ship, order = self.two_pickings()
+        self.set_wms_state(pick, "preparation_to_do")
+        back = self.create_picking(self.in_type, pick.location_dest_id, self.stock_location)
+        back.sale_id = order
+        self.assertIn(back, order.picking_ids)
+
+        self.set_wms_state(back, "shipped")
+        self.assertEqual(order.delivery_status, "preparation_to_do")
+
+        self.set_wms_state(back, "refused_by_logistics")
+        self.assertEqual(order.delivery_status, "preparation_to_do")
+
+    def test_the_order_keeps_the_delivery_s_word_for_the_last_state(self):
+        # The order follows its deliveries only: Shipped there, whatever the
+        # transfer's own label for the same key.
+        labels = dict(
+            self.env["sale.order"]
+            .with_context(lang="en_US")
+            ._fields["delivery_status"]
+            ._description_selection(self.env)
+        )
+
+        self.assertEqual(labels["shipped"], "Shipped")
+
     def test_otherwise_the_transfer_touched_last_speaks(self):
         pick, ship, order = self.two_pickings()
 

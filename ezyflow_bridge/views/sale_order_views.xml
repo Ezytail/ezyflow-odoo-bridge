@@ -12,12 +12,14 @@
                 <field name="ezy_total_differs" invisible="1" />
             </xpath>
             <!-- The shipped serial numbers of the line's done deliveries
-                 (behaviour 17), a computed read-only field. -->
+                 (behaviour 17), a computed read-only field: the SN column and,
+                 in the line's form, the field under its full name, both shown
+                 when the Shipped serial numbers setting is on. -->
             <xpath expr="//field[@name='order_line']//list//field[@name='qty_delivered']" position="after">
-                <field name="ezy_shipped_serials" optional="show" />
+                <field name="ezy_shipped_serials" string="SN" optional="show" groups="ezyflow_bridge.group_ezy_shipped_serials" />
             </xpath>
             <xpath expr="//field[@name='order_line']//form//div[@name='delivered_qty']" position="after">
-                <field name="ezy_shipped_serials" />
+                <field name="ezy_shipped_serials" groups="ezyflow_bridge.group_ezy_shipped_serials" />
             </xpath>
             <!-- Behaviour 12: the shop total differs from Odoo's; a person checks
                  the taxes and the fiscal position, the order stands. The two

@@ -18,6 +18,93 @@ Which bridge version each service release was built with, the pairing, is kept
 in the connector repository and no longer in this
 file.
 
+## 3.22.0
+
+The column of the shipped serial numbers is shown on demand and reads **SN**
+(**NS** in French). A new switch on the EzyFlow settings page, **Shipped serial
+numbers** in a **Display** block, shows it on the lines of a delivery and of a
+sales order; it is off until an administrator turns it on, since most
+companies' warehouses record no serial number.
+
+- A group, **Show the shipped serial numbers**, that grants no right: the
+  switch makes every internal user a member, and the column asks for it.
+- `res.config.settings`: `group_ezy_shipped_serials`, the switch, one choice
+  for the whole database whichever company is selected.
+- The column of a transfer's **Operations** tab and of a sales order's
+  **Order Lines** tab is headed **SN** and shown with the switch only, as is
+  the field of the order line's form. The field keeps its name, **Shipped
+  serial numbers**, in exports, filters and the line's form.
+- What is kept does not change: the connector writes the serial numbers and
+  the sales order line gathers them whether the column is shown or not.
+- The help page describes the switch and names the column by its new heading.
+- No field on a business record, no right, no migration. A minor.
+
+**For the administrator:** Optional. No migration. After the upgrade the
+column is hidden: when your warehouse records serial numbers, open
+**Settings > EzyFlow**, turn **Shipped serial numbers** on in the **Display**
+block and save, then check the **SN** column on a shipped delivery. Nothing is
+lost while it is hidden. A restart is not needed beyond the module upgrade.
+
+## 3.21.1
+
+The last **WMS state** of a transfer reads **Processed by logistics** instead
+of **Shipped**. The connector writes it when the warehouse's report closed the
+transfer, a receipt as well as a delivery, and a receipt read "Shipped". The
+sales order's **Delivery Status** still reads **Shipped**, and now follows the
+order's deliveries only: a return of the order no longer changes it.
+
+- `stock.picking`: the label of the last value of `ezy_wms_state`, in English
+  and French (**Traité par la logistique**). The stored value is unchanged, so
+  filters, groupings and automation rules written on it keep working.
+- `sale.order`: the **Delivery Status** reads the WMS state of the order's
+  deliveries only. Before, a return of the order that the warehouse received
+  could make the order read **Shipped**, or **Refused by logistics** for a
+  refused return. Where the legacy logistics module is installed, its own
+  rule computes the status and is unchanged.
+- The help page names the state by its new label and says the return rule.
+- No field, no view, no right, no migration. A patch.
+
+**For the administrator:** Optional. No migration and nothing to check beyond
+the label: after the upgrade, a transfer the warehouse has finished shows
+**Processed by logistics** (**Traité par la logistique**), on the form, in the
+list and under **Group By > WMS state**. A saved filter or an export that
+matches the state by its displayed name, "Shipped" or "Expédié", must be
+edited to the new name. An order whose status was last set by a return keeps
+that value until one of its transfers changes. A restart is not needed beyond the module upgrade.
+
+## 3.21.0
+
+When the connector validates a transfer, Odoo no longer acts outside: no
+**Email Confirmation**, no **SMS Confirmation**, whatever these two settings
+of the Inventory app say, and no label is asked from the delivery method's
+carrier. The warehouse's label and tracking number are the only ones. A
+transfer a person validates in Odoo follows the company's settings as before.
+
+- `stock.picking`: for the EzyFlow connector user, the step Odoo runs once a
+  transfer is done (the confirmation email, the confirmation SMS, the
+  carrier's label and its check of the shipment) is skipped whole. Nothing
+  changes for anyone else.
+- The bridge no longer marks the SMS warning window as read when the
+  connector validates a delivery: the connector no longer meets that window.
+  A company where it was already marked stays as it is.
+- No field, no view, no new right, no migration. A minor: it needs the
+  connector release that ships with it, or a later one.
+
+**For the administrator:** Optional, and read this first. No migration. A
+restart is not needed beyond the module upgrade. If your company relies on
+Odoo's **Email Confirmation** or **SMS Confirmation** to tell customers that a
+delivery has left, these stop for the deliveries the warehouse ships, and
+nothing in the settings shows it: before upgrading, create an automation rule
+of your own on the transfer becoming done (it runs for the connector's
+validations too). If a delivery method is invoiced at **Real cost**, Odoo no
+longer asks its carrier for the price of a delivery the warehouse ships, so
+it writes no cost on the transfer and adds no delivery line to the sales
+order: the order keeps the delivery line it was confirmed with, and the
+shipping is priced there. The SMS already stopped with the connector release, on
+every bridge version. To check after the upgrade, open the next delivery the
+warehouse ships: it is done in Odoo with no confirmation email in its
+history.
+
 ## 3.20.0
 
 A product variant carries the **Published picture**: the picture the

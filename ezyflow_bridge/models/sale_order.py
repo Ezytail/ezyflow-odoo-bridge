@@ -6,7 +6,7 @@ from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 from .compat import check_read_access
-from .contract import WMS_STATES, check_channel_codes
+from .contract import DELIVERY_STATUSES, check_channel_codes
 from .wms_constraints import binds
 
 _logger = logging.getLogger(__name__)
@@ -48,8 +48,8 @@ class SaleOrder(models.Model):
         "connector's order source can surface the removal.",
     )
     delivery_status = fields.Selection(
-        selection_add=WMS_STATES,
-        ondelete={key: "set null" for key, _label in WMS_STATES},
+        selection_add=DELIVERY_STATUSES,
+        ondelete={key: "set null" for key, _label in DELIVERY_STATUSES},
     )
     # The incoterm's code for the connector: Odoo 16 shows an incoterm by its
     # name where 17 and later show its code (ADR 0015, the 16 delta reads this).
@@ -96,11 +96,15 @@ class SaleOrder(models.Model):
 
     @api.depends("picking_ids.ezy_wms_state", "picking_ids.write_date")
     def _compute_delivery_status(self):
-        # Once a transfer is in the hand-off, the order shows the WMS value:
-        # refused wins, then cancelled, then the transfer touched last.
+        # Once a delivery is in the hand-off, the order shows the WMS value:
+        # refused wins, then cancelled, then the delivery touched last. A
+        # return of the order is one of its transfers and never speaks here:
+        # the status is the deliveries' and its last word reads Shipped.
         result = super()._compute_delivery_status()
         for order in self:
-            in_hand_off = order.picking_ids.filtered("ezy_wms_state")
+            in_hand_off = order.picking_ids.filtered(
+                lambda picking: picking.ezy_wms_state and picking.picking_type_code == "outgoing"
+            )
             if not in_hand_off:
                 continue
             states = set(in_hand_off.mapped("ezy_wms_state"))

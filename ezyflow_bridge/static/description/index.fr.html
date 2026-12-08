@@ -119,7 +119,7 @@
         pas. La page modifie la société sélectionnée dans la barre supérieure : ce qui est dit
         ci-dessous être par société se règle donc une fois pour chaque société que sert le
         connecteur. Les trois clés du bloc Connecteur valent pour toute la base et s'affichent quelle
-        que soit la société sélectionnée.
+        que soit la société sélectionnée, tout comme le choix du bloc Affichage.
     </p>
     <p>
         <strong>Connecteur</strong>. Trois valeurs que vous transmet l'équipe EzyFlow, un seul jeu
@@ -189,6 +189,15 @@
         commande client. Laissé vide, le connecteur génère la facture pro forma d'Odoo, qui ne
         montre ni le <strong>Code SH</strong> ni l'<strong>Origine des marchandises</strong> des produits : quand les documents
         d'une expédition à l'étranger en ont besoin, choisissez un rapport qui les imprime.
+    </p>
+    <p>
+        <strong>Affichage</strong>. <strong>Numéros de série expédiés</strong>, un seul choix pour
+        toute la base, désactivé à l'installation du module. Activé, une livraison et une commande
+        client montrent la colonne <strong>NS</strong>, les numéros de série que l'entrepôt a relevés
+        sur les unités qu'il a expédiées. Activez-le quand votre entrepôt relève des numéros de
+        série ; la plupart des sociétés le laissent désactivé. Désactivé, la colonne est masquée et
+        rien d'autre ne change : les numéros de série que l'entrepôt envoie sont conservés tout de
+        même et apparaissent dès que l'interrupteur est activé.
     </p>
 
     <h3>4. Types d'opération que sert le WMS</h3>
@@ -322,7 +331,7 @@
             <tr><td><strong>Préparation terminée</strong></td><td>L'entrepôt a terminé ; les quantités sont connues.</td></tr>
             <tr><td><strong>Refusé par la logistique</strong></td><td>Le WMS l'a refusé ; le motif est connu de l'équipe EzyFlow.</td></tr>
             <tr><td><strong>Annulé par la logistique</strong></td><td>Le WMS l'a annulé.</td></tr>
-            <tr><td><strong>Expédié</strong></td><td>Le colis a quitté l'entrepôt ; le transfert est validé.</td></tr>
+            <tr><td><strong>Traité par la logistique</strong></td><td>L'entrepôt a expédié la livraison ou terminé la réception ; le transfert est validé. La commande client affiche <strong>Expédié</strong>.</td></tr>
         </tbody>
     </table>
     <p>
@@ -345,10 +354,29 @@
         transfert indique ainsi quel lot est parti chez quel client, et lequel est entré.
     </p>
     <p>
-        La colonne <strong>Numéros de série expédiés</strong> de l'onglet <strong>Opérations</strong>
+        Quand le connecteur valide un transfert, Odoo n'envoie rien à l'extérieur : ni
+        <strong>E-mail de confirmation</strong>, ni <strong>Confirmation par SMS</strong>, quoi que
+        disent ces deux paramètres de l'application Inventaire, et aucune étiquette n'est demandée au
+        transporteur du mode de livraison. L'étiquette et le numéro de suivi de l'entrepôt sont les
+        seuls. Un transfert qu'une personne valide dans Odoo suit vos paramètres comme avant. Pour
+        prévenir vos clients du départ d'une livraison expédiée par l'entrepôt, créez votre propre
+        règle d'automatisation sur le passage du transfert à l'état fait : elle s'exécute aussi pour
+        les validations du connecteur.
+    </p>
+    <p>
+        Le transporteur n'étant pas interrogé, Odoo n'apprend pas non plus le prix de l'expédition :
+        pour un mode de livraison facturé au <strong>coût réel</strong>, aucun coût n'est écrit sur
+        le transfert et aucune ligne de livraison n'est ajoutée à la commande client quand le
+        connecteur valide. La commande garde la ligne de livraison avec laquelle elle a été
+        confirmée ; fixez-y le prix du transport.
+    </p>
+    <p>
+        Quand <strong>Numéros de série expédiés</strong> est activé dans les paramètres EzyFlow, la
+        colonne <strong>NS</strong> de l'onglet <strong>Opérations</strong>
         d'une livraison liste les numéros de série que l'entrepôt a relevés sur les unités à leur
         expédition, écrits par le connecteur depuis le rapport d'expédition de l'entrepôt, pour tout
-        produit, qu'Odoo le suive ou non. C'est une information seulement : aucun lot n'est créé, Odoo
+        produit, qu'Odoo le suive ou non. Dans un export ou un filtre, le champ garde son nom
+        complet, <strong>Numéros de série expédiés</strong>. C'est une information seulement : aucun lot n'est créé, Odoo
         ne tient aucun stock par ces numéros et la traçabilité du produit est inchangée. Seuls le
         connecteur et les administrateurs peuvent les écrire.
     </p>
@@ -363,10 +391,10 @@
         jusqu'à 32 caractères.
     </p>
     <p>
-        Le <strong>Statut de livraison</strong> de la commande affiche l'état WMS de ses transferts.
-        Quand une commande a plusieurs transferts, <strong>Refusé par la logistique</strong> l'emporte,
-        puis <strong>Annulé par la logistique</strong>, puis l'état du transfert que le WMS a touché en
-        dernier. Le menu <strong>Regrouper par</strong> de la liste des commandes propose
+        Le <strong>Statut de livraison</strong> de la commande affiche l'état WMS de ses livraisons.
+        Quand une commande a plusieurs livraisons, <strong>Refusé par la logistique</strong> l'emporte,
+        puis <strong>Annulé par la logistique</strong>, puis l'état de la livraison que le WMS a touchée en
+        dernier. Un retour de la commande ne le modifie pas. Le menu <strong>Regrouper par</strong> de la liste des commandes propose
         <strong>Statut de livraison</strong>.
     </p>
     <p>
@@ -393,8 +421,8 @@
     </p>
     <p>
         Une fois la livraison faite, les numéros de série que l'entrepôt a expédiés apparaissent aussi
-        sur chaque ligne de la commande, dans la colonne <strong>Numéros de série expédiés</strong> de
-        l'onglet <strong>Lignes de commande</strong>.
+        sur chaque ligne de la commande, dans la colonne <strong>NS</strong> de
+        l'onglet <strong>Lignes de commande</strong>, affichée par le même interrupteur.
     </p>
 
     <h3>3. Produits</h3>
@@ -437,7 +465,8 @@
         générales de la fiche produit. L'entrepôt est alors chargé de relever le numéro de série de
         chaque unité qu'il expédie, et identifie les unités du produit par numéro de série dans ses
         propres opérations ; les numéros de série apparaissent sur la livraison et sur la ligne de
-        commande client, dans la colonne <strong>Numéros de série expédiés</strong>. Ce n'est pas le
+        commande client, dans la colonne <strong>NS</strong>, une fois <strong>Numéros de série
+        expédiés</strong> activé dans les paramètres EzyFlow. Ce n'est pas le
         suivi d'Odoo : Odoo ne crée aucun lot ni numéro de série et ne tient aucun stock par numéro
         de série pour ce produit. La case n'apparaît que sur un produit qu'Odoo ne suit pas ; sur un
         produit suivi par lots ou par numéros de série, le suivi d'Odoo s'applique. Une

@@ -109,7 +109,7 @@
         one place where the bridge is configured; System Parameters is not. The page edits the
         company selected in the top bar, so what is said below to be per company is set once for each
         company the connector serves. The three keys of the Connector block are per database and
-        are shown whichever company is selected.
+        are shown whichever company is selected, and so is the choice of the Display block.
     </p>
     <p>
         <strong>Connector</strong>. Three values the EzyFlow team hands you, one set for the whole
@@ -175,6 +175,14 @@
         connector renders Odoo's own pro forma invoice, which shows neither the <strong>HS Code</strong>
         nor the <strong>Origin of Goods</strong> of the products: when the paperwork of a shipment abroad needs them,
         choose a report that prints them.
+    </p>
+    <p>
+        <strong>Display</strong>. <strong>Shipped serial numbers</strong>, one choice for the whole
+        database, off when the module is installed. On, a delivery and a sales order show the
+        <strong>SN</strong> column, the serial numbers the warehouse recorded on the units it
+        shipped. Turn it on when your warehouse records serial numbers; most companies leave it
+        off. Off, the column is hidden and nothing else changes: the serial numbers the warehouse
+        sends are kept all the same and show as soon as the switch is turned on.
     </p>
 
     <h3>4. Operation types the WMS serves</h3>
@@ -297,7 +305,7 @@
             <tr><td><strong>Preparation done</strong></td><td>The warehouse has finished; the quantities are known.</td></tr>
             <tr><td><strong>Refused by logistics</strong></td><td>The WMS has refused it; the reason is with the EzyFlow team.</td></tr>
             <tr><td><strong>Cancelled by logistics</strong></td><td>The WMS has cancelled it.</td></tr>
-            <tr><td><strong>Shipped</strong></td><td>The parcel has left the warehouse; the transfer is validated.</td></tr>
+            <tr><td><strong>Processed by logistics</strong></td><td>The warehouse has shipped the delivery or finished the receipt; the transfer is validated. The sales order shows <strong>Shipped</strong>.</td></tr>
         </tbody>
     </table>
     <p>
@@ -319,10 +327,27 @@
         which lot went to which customer, and which came in.
     </p>
     <p>
-        The <strong>Shipped serial numbers</strong> column of a delivery's <strong>Operations</strong>
+        When the connector validates a transfer, Odoo sends nothing outside: no
+        <strong>Email Confirmation</strong>, no <strong>SMS Confirmation</strong>, whatever these two
+        settings of the Inventory app say, and no label is asked from the delivery method's carrier.
+        The warehouse's label and tracking number are the only ones. A transfer a person validates
+        in Odoo follows your settings as before. To tell your customers that a delivery the warehouse
+        shipped has left, create an automation rule of your own on the transfer becoming done: it
+        runs for the connector's validations too.
+    </p>
+    <p>
+        Since the carrier is not asked, Odoo does not learn the price of the shipment either: for a
+        delivery method invoiced at <strong>Real cost</strong>, no cost is written on the transfer
+        and no delivery line is added to the sales order when the connector validates. The order
+        keeps the delivery line it was confirmed with; price the shipping there.
+    </p>
+    <p>
+        When <strong>Shipped serial numbers</strong> is on in the EzyFlow settings, the
+        <strong>SN</strong> column of a delivery's <strong>Operations</strong>
         tab lists the serial numbers the warehouse recorded on the units as they shipped, written by
         the connector from the warehouse's shipped report, for every product whether or not Odoo
-        tracks it. They are information only: no lot is created, Odoo keeps no stock by them and the
+        tracks it. In an export or a filter the field keeps its full name,
+        <strong>Shipped serial numbers</strong>. They are information only: no lot is created, Odoo keeps no stock by them and the
         product's traceability is unchanged. Only the connector and administrators may write them.
     </p>
 
@@ -335,9 +360,10 @@
         digits, hyphens and underscores, up to 32 of them.
     </p>
     <p>
-        The order's <strong>Delivery Status</strong> shows the WMS state of its transfers. When an
-        order has several transfers, <strong>Refused by logistics</strong> wins, then
-        <strong>Cancelled by logistics</strong>, then the state of the transfer the WMS touched last.
+        The order's <strong>Delivery Status</strong> shows the WMS state of its deliveries. When an
+        order has several deliveries, <strong>Refused by logistics</strong> wins, then
+        <strong>Cancelled by logistics</strong>, then the state of the delivery the WMS touched last.
+        A return of the order does not change it.
         The <strong>Group By</strong> menu of the orders list offers <strong>Delivery Status</strong>.
     </p>
     <p>
@@ -362,8 +388,8 @@
     </p>
     <p>
         Once a delivery is done, the serial numbers the warehouse shipped also appear on each order
-        line, in the <strong>Shipped serial numbers</strong> column of the <strong>Order Lines</strong>
-        tab.
+        line, in the <strong>SN</strong> column of the <strong>Order Lines</strong>
+        tab, shown by the same switch.
     </p>
 
     <h3>3. Products</h3>
@@ -402,7 +428,8 @@
         the product form. The warehouse is then asked to record the serial number of each unit it
         ships, and identifies the product's units by serial number in its own operations; the
         serial numbers show on the delivery and on the sales order line, in the
-        <strong>Shipped serial numbers</strong> column. This is not Odoo's tracking: Odoo creates no
+        <strong>SN</strong> column, once <strong>Shipped serial numbers</strong> is on in the
+        EzyFlow settings. This is not Odoo's tracking: Odoo creates no
         lot or serial number and keeps no stock by serial number for the product. The box only
         appears on a product Odoo does not track; on a product tracked by lots or by serial numbers,
         Odoo's tracking applies. A change reaches the WMS at the connector's next pass over the

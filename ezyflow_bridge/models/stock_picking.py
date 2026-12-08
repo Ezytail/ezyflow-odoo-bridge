@@ -8,8 +8,8 @@ from .contract import FROZEN_WMS_STATES, WMS_STATES, check_channel_codes
 class StockPicking(models.Model):
     """The WMS state lives on the picking (ADR 0003); the picking decides
     whether it is offered (behaviours 1 and 2), whether it is frozen
-    (behaviour 5), who may touch its lines (behaviour 6) and lets the connector
-    validate past stock_sms's one-time window (behaviour 11)."""
+    (behaviour 5), who may touch its lines (behaviour 6) and runs no outward
+    step when the connector validates it (behaviour 20)."""
 
     _inherit = "stock.picking"
 
@@ -131,29 +131,42 @@ class StockPicking(models.Model):
                 moves._set_quantities_to_reservation()
         return super().button_validate()
 
-    def _pre_action_done_hook(self):
-        # Behaviour 11 (ADR 0019): the connector validates past stock_sms's
-        # one-time window, as a person who chose to send the SMS would.
-        if self.env.user.has_group("ezyflow_bridge.group_ezyflow_connector"):
-            self._ezy_acknowledge_sms_warning()
-        return super()._pre_action_done_hook()
+    def _register_hook(self):
+        """Behaviour 20 (ADR 0047): a validation by the connector runs no
+        outward step, whatever the company's settings say.
 
-    def _ezy_acknowledge_sms_warning(self):
-        """Records stock_sms's one-time warning as received for the companies
-        that would show it for these transfers, what the window's send button
-        writes. The condition is stock_sms's own (_check_warn_sms), which Odoo
-        skips under test. The company's SMS confirmation setting still decides
-        whether a text goes out. A no-op when stock_sms is not installed."""
-        if "has_received_warning_stock_sms" not in self.env["res.company"]._fields:
-            return
-        companies = self.filtered(
-            lambda picking: picking.picking_type_id.code == "outgoing"
-            and picking.partner_id.phone
-            and picking.company_id._ezy_sends_sms_on_delivery()
-        ).company_id
-        unwarned = companies.filtered(lambda company: not company.has_received_warning_stock_sms)
-        if unwarned:
-            unwarned.sudo().write({"has_received_warning_stock_sms": True})
+        Odoo's outward step when a transfer is done is one method,
+        _send_confirmation_email: the confirmation email (stock), the
+        confirmation SMS (stock_sms), the carrier's label and its check of the
+        shipment (delivery; stock_delivery from 17), and whatever a carrier's
+        own module adds there. Core has a switch for the SMS only (skip_sms,
+        which the connector sends and which also skips stock_sms's one-time
+        window), so the step is skipped whole for the connector user.
+
+        An override in this class would not do it: stock_delivery installs
+        itself, the bridge cannot depend on it (it does not exist on 16) and
+        it loads after the bridge on 18 to 20, so its part of the step, the
+        carrier's label, would run before the bridge is asked. The guard is
+        therefore set on the model's registry class, above every module,
+        each time the registry is built, and never removed: a rebuilt class
+        gets a fresh guard, so there is no _unregister_hook. With the
+        carrier's call goes what it wrote, the cost on the transfer and a
+        real-cost delivery line on the order. A person's validation runs the step
+        as Odoo wrote it; a rule the company wrote on the transfer is not
+        this step and runs for the connector too."""
+        result = super()._register_hook()
+        model = type(self)
+        outward_step = model._send_confirmation_email
+        if not getattr(outward_step, "ezy_connector_guard", False):
+
+            def _send_confirmation_email(pickings):
+                if pickings._ezy_is_connector_transaction():
+                    return None
+                return outward_step(pickings)
+
+            _send_confirmation_email.ezy_connector_guard = True
+            model._send_confirmation_email = _send_confirmation_email
+        return result
 
     def message_subscribe(self, partner_ids=None, subtype_ids=None):
         """Odoo 18's button_validate subscribes the validating user outside any

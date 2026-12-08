@@ -33,6 +33,18 @@ class TestWmsState(EzyflowBridgeCase):
         self.assertTrue(field.store)
         self.assertEqual(field.get_values(self.env), HAND_OFF_ORDER)
 
+    def test_the_last_state_reads_the_same_on_a_delivery_and_a_receipt(self):
+        # The connector writes the last key on a receipt too, so the transfer
+        # shows it under a word that fits both.
+        labels = dict(
+            self.env["stock.picking"]
+            .with_context(lang="en_US")
+            ._fields["ezy_wms_state"]
+            ._description_selection(self.env)
+        )
+
+        self.assertEqual(labels["shipped"], "Processed by logistics")
+
     def test_a_new_transfer_has_no_state(self):
         self.assertFalse(self.delivery().ezy_wms_state)
 

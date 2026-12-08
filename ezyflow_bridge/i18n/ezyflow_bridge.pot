@@ -847,6 +847,11 @@ msgid "Preparation to do"
 msgstr ""
 
 #. module: ezyflow_bridge
+#: model:ir.model.fields.selection,name:ezyflow_bridge.selection__stock_picking__ezy_wms_state__shipped
+msgid "Processed by logistics"
+msgstr ""
+
+#. module: ezyflow_bridge
 #: model:ir.model,name:ezyflow_bridge.model_product_template
 #: model:ir.model.fields,field_description:ezyflow_bridge.field_ezyflow_stock_journal__product_id
 msgid "Product"
@@ -1127,11 +1132,11 @@ msgstr ""
 
 #. module: ezyflow_bridge
 #: model:ir.model.fields.selection,name:ezyflow_bridge.selection__sale_order__delivery_status__shipped
-#: model:ir.model.fields.selection,name:ezyflow_bridge.selection__stock_picking__ezy_wms_state__shipped
 msgid "Shipped"
 msgstr ""
 
 #. module: ezyflow_bridge
+#: model:ir.model.fields,field_description:ezyflow_bridge.field_res_config_settings__group_ezy_shipped_serials
 #: model:ir.model.fields,field_description:ezyflow_bridge.field_sale_order_line__ezy_shipped_serials
 #: model:ir.model.fields,field_description:ezyflow_bridge.field_stock_move__ezy_shipped_serials
 msgid "Shipped serial numbers"
@@ -1510,4 +1515,30 @@ msgstr ""
 #. module: ezyflow_bridge
 #: model_terms:ir.ui.view,arch_db:ezyflow_bridge.view_order_form_ezyflow
 msgid "for this order while its total here is"
+msgstr ""
+
+#. module: ezyflow_bridge
+#: model_terms:ir.ui.view,arch_db:ezyflow_bridge.res_config_settings_view_form_ezyflow
+msgid "Display"
+msgstr ""
+
+#. module: ezyflow_bridge
+#: model_terms:ir.ui.view,arch_db:ezyflow_bridge.view_order_form_ezyflow
+#: model_terms:ir.ui.view,arch_db:ezyflow_bridge.view_picking_form_ezyflow
+msgid "SN"
+msgstr ""
+
+#. module: ezyflow_bridge
+#: model:res.groups,name:ezyflow_bridge.group_ezy_shipped_serials
+msgid "Show the shipped serial numbers"
+msgstr ""
+
+#. module: ezyflow_bridge
+#: model:ir.model.fields,help:ezyflow_bridge.field_res_config_settings__group_ezy_shipped_serials
+msgid "Show the SN column, the serial numbers the warehouse shipped, on the lines of a delivery and of a sales order. Off, the serial numbers are kept all the same."
+msgstr ""
+
+#. module: ezyflow_bridge
+#: model_terms:ir.ui.view,arch_db:ezyflow_bridge.res_config_settings_view_form_ezyflow
+msgid "Show the SN column, the serial numbers the warehouse shipped, on the lines of a delivery and of a sales order. Off, the serial numbers are kept all the same. One choice for the whole database, whichever company is selected."
 msgstr ""
