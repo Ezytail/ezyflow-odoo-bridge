@@ -28,7 +28,7 @@
                 </div>
             </xpath>
             <xpath expr="//page[@name='operations']//field[@name='quantity_done']" position="after">
-                <field name="ezy_shipped_serials" string="SN" optional="show" readonly="1" groups="ezyflow_bridge.group_ezy_shipped_serials" />
+                <field name="ezy_shipped_serials_shown" string="SN" optional="show" readonly="1" groups="ezyflow_bridge.group_ezy_shipped_serials" />
             </xpath>
             <xpath expr="//field[@name='picking_type_id']" position="after">
                 <field name="ezy_channel" attrs="{'readonly': [('state', 'in', ['cancel', 'done'])]}" />

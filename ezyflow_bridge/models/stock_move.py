@@ -1,4 +1,6 @@
 # Part of the EzyFlow connector for Odoo. See LICENSE in the repository root.
+import re
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError
 
@@ -45,6 +47,73 @@ class StockMove(models.Model):
         "shipped report. Information only: Odoo keeps no stock by them and the product's "
         "traceability is unchanged.",
     )
+    # What the SN column of a transfer shows (3.23.0): the field above, and on
+    # a component of a kit the serials of every component of that kit on the
+    # transfer, so that any line of the kit reads them all. Display only, never
+    # stored: the connector reads and writes the field above, per product.
+    # Computed as the superuser, as the order line's field is: the kit is read
+    # through the sales order line, whatever the reader's rights on it.
+    ezy_shipped_serials_shown = fields.Text(
+        string="Shipped serial numbers, the kit's included",
+        compute="_compute_ezy_shipped_serials_shown",
+        compute_sudo=True,
+        help="The shipped serial numbers of this line and, on a component of a kit, those of "
+        "every component of the kit on this transfer. Information only.",
+    )
+
+    @api.depends(
+        "ezy_shipped_serials",
+        "product_id",
+        "sale_line_id.product_id",
+        "picking_id.move_ids.ezy_shipped_serials",
+        "picking_id.move_ids.product_id",
+        "picking_id.move_ids.sale_line_id",
+        "picking_id.move_ids.state",
+    )
+    def _compute_ezy_shipped_serials_shown(self):
+        # Each kit is gathered once, whatever the number of its lines read.
+        kits = {}
+        for move in self:
+            if not (move.picking_id and move._ezy_is_kit_component()):
+                move.ezy_shipped_serials_shown = move.ezy_shipped_serials
+                continue
+            key = (move.picking_id.id, move.sale_line_id.id)
+            if key not in kits:
+                # The kit's components on this transfer: the moves of the same
+                # sales order line that carry another product than the line's.
+                # A cancelled one shipped nothing and lends no serial.
+                line = move.sale_line_id
+                components = move.picking_id.move_ids.filtered(
+                    lambda other, line=line: other.sale_line_id == line
+                    and other.state != "cancel"
+                    and other._ezy_is_kit_component()
+                )
+                kits[key] = "\n".join(components._ezy_shipped_serials_named()) or False
+            move.ezy_shipped_serials_shown = kits[key]
+
+    def _ezy_is_kit_component(self):
+        """A move that ships a component of a kit: its sales order line sells
+        another product than the one it carries. The candidate rule the
+        connector starts from; the bill is not read (no dependency on the
+        manufacturing module), so a move whose product was changed away from
+        its line's counts too."""
+        self.ensure_one()
+        line = self.sale_line_id
+        return bool(line and line.product_id and line.product_id != self.product_id)
+
+    def _ezy_shipped_serials_named(self):
+        """The serials these moves hold, each once, sorted. Split on \\r and
+        \\n only, as the connector does: splitlines() would also break on a
+        form feed or a Unicode line separator."""
+        return sorted(
+            {
+                serial.strip()
+                for text in self.mapped("ezy_shipped_serials")
+                if text
+                for serial in re.split(r"[\r\n]", text)
+                if serial.strip()
+            }
+        )
 
     def _action_assign(self, force_qty=False):
         movable = self._ezy_not_frozen()

@@ -1143,6 +1143,11 @@ msgid "Shipped serial numbers"
 msgstr ""
 
 #. module: ezyflow_bridge
+#: model:ir.model.fields,field_description:ezyflow_bridge.field_stock_move__ezy_shipped_serials_shown
+msgid "Shipped serial numbers, the kit's included"
+msgstr ""
+
+#. module: ezyflow_bridge
 #: model:ir.model,name:ezyflow_bridge.model_delivery_carrier
 msgid "Shipping Methods"
 msgstr ""
@@ -1380,6 +1385,13 @@ msgstr ""
 msgid ""
 "The serial numbers the warehouse shipped for this line, gathered from its "
 "done deliveries. Information only."
+msgstr ""
+
+#. module: ezyflow_bridge
+#: model:ir.model.fields,help:ezyflow_bridge.field_stock_move__ezy_shipped_serials_shown
+msgid ""
+"The shipped serial numbers of this line and, on a component of a kit, those "
+"of every component of the kit on this transfer. Information only."
 msgstr ""
 
 #. module: ezyflow_bridge

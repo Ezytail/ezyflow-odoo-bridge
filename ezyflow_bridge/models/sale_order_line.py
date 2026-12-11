@@ -1,6 +1,4 @@
 # Part of the EzyFlow connector for Odoo. See LICENSE in the repository root.
-import re
-
 from odoo import api, fields, models
 
 
@@ -30,16 +28,8 @@ class SaleOrderLine(models.Model):
             moves = line.move_ids.filtered(
                 lambda move: move.state == "done" and move.picking_type_id.code == "outgoing"
             )
-            # Split on \r and \n only, as the connector does: splitlines()
-            # would also break on a form feed or a Unicode line separator.
-            serials = {
-                serial.strip()
-                for text in moves.mapped("ezy_shipped_serials")
-                if text
-                for serial in re.split(r"[\r\n]", text)
-                if serial.strip()
-            }
-            line.ezy_shipped_serials = "\n".join(sorted(serials)) or False
+            serials = moves._ezy_shipped_serials_named()
+            line.ezy_shipped_serials = "\n".join(serials) or False
 
     def unlink(self):
         removed_at = fields.Datetime.now().isoformat()

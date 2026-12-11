@@ -131,7 +131,10 @@ class TestI18n(EzyflowBridgeCase):
                 records = self.env[model].with_user(self.admin_user).with_context(lang=lang)
                 views = records.get_views([(False, "form")])
                 arch = etree.fromstring(views["views"]["form"]["arch"])
-                [column] = arch.xpath("//field[@name='ezy_shipped_serials'][@optional]")
+                # The transfer's column reads the computed field (the kit's
+                # serials included), the order lines' the line's own.
+                name = "ezy_shipped_serials" + ("_shown" if model == "stock.picking" else "")
+                [column] = arch.xpath(f"//field[@name='{name}'][@optional]")
                 self.assertEqual(column.get("string"), heading, f"{model} in {lang}")
         # The field keeps its full name, the one an export or a filter shows.
         fields = self.env["stock.move"].with_context(lang="fr_FR").fields_get(

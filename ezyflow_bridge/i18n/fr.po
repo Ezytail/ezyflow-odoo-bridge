@@ -978,6 +978,11 @@ msgid "Shipped serial numbers"
 msgstr "Numéros de série expédiés"
 
 #. module: ezyflow_bridge
+#: model:ir.model.fields,field_description:ezyflow_bridge.field_stock_move__ezy_shipped_serials_shown
+msgid "Shipped serial numbers, the kit's included"
+msgstr "Numéros de série expédiés, ceux du kit compris"
+
+#. module: ezyflow_bridge
 #: model:ir.model,name:ezyflow_bridge.model_delivery_carrier
 msgid "Shipping Methods"
 msgstr "Modes d'expédition"
@@ -1268,6 +1273,15 @@ msgid ""
 msgstr ""
 "Les numéros de série que l'entrepôt a expédiés pour cette ligne, rassemblés "
 "depuis ses livraisons faites. Information seulement."
+
+#. module: ezyflow_bridge
+#: model:ir.model.fields,help:ezyflow_bridge.field_stock_move__ezy_shipped_serials_shown
+msgid ""
+"The shipped serial numbers of this line and, on a component of a kit, those "
+"of every component of the kit on this transfer. Information only."
+msgstr ""
+"Les numéros de série expédiés de cette ligne et, sur un composant d'un kit, "
+"ceux de tous les composants du kit sur ce transfert. Information seulement."
 
 #. module: ezyflow_bridge
 #: model:ir.model.fields,help:ezyflow_bridge.field_product_product__ezy_warehouse_serials

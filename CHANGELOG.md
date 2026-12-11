@@ -18,6 +18,33 @@ Which bridge version each service release was built with, the pairing, is kept
 in the connector repository and no longer in this
 file.
 
+## 3.23.0
+
+On the delivery of a kit, every component line of the kit shows the shipped
+serial numbers of the whole kit. The warehouse records serial numbers on one
+or two components of a kit of twenty; the **SN** column now reads the same on
+each of the kit's lines, so nobody has to look for the line that carries them.
+
+- `stock.move`: `ezy_shipped_serials_shown`, a computed field that is not
+  stored. On a line that is no kit's component it is the line's own shipped
+  serial numbers; on a component of a kit, those of every component of that
+  kit on the transfer, each once, sorted. A kit is told by the sales order
+  line: a line that sells one product and moves that carry others, whether or
+  not the Manufacturing app is installed; the bill of materials is not read.
+  A cancelled line lends its serial numbers to no other.
+- The **SN** column of a transfer's **Operations** tab shows that field. Two
+  kits on one transfer each keep their own serial numbers.
+- What is kept does not change: the connector writes and reads the serial
+  numbers per product line (`ezy_shipped_serials`), and the kit's line on the
+  sales order gathers its components' serial numbers as it already did.
+- The help page says what a kit's lines show.
+- No stored field, no right, no migration. A minor.
+
+**For the administrator:** Optional. No migration. After the upgrade, open a
+shipped delivery of a kit with **Shipped serial numbers** on: each line of the
+kit shows the kit's serial numbers in the **SN** column. Deliveries already
+shipped show them too. A restart is not needed beyond the module upgrade.
+
 ## 3.22.0
 
 The column of the shipped serial numbers is shown on demand and reads **SN**

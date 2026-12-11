@@ -81,7 +81,12 @@ meet on Odoo's screens. Nothing of it is repeated here.
   is headed **SN** and shown only when the **Shipped serial numbers** switch of
   the EzyFlow settings page is on (`group_ezy_shipped_serials`, an
   `implied_group` setting on the group of the same name, database-wide, off by
-  default); the switch hides, it never stops the writes.
+  default); the switch hides, it never stops the writes. Since 3.23.0 the
+  transfer's column shows `ezy_shipped_serials_shown`, computed and not
+  stored: the line's own serials, and on a component of a kit (a sales order
+  line that sells another product than the move carries) the serials of every
+  component of that kit on the transfer. The connector reads and writes
+  `ezy_shipped_serials` only.
 - The warehouse's serial numbers (`ezy_warehouse_serials` on the product
   template, since 3.19.0): a checkbox, off by default, on the General
   Information tab of the product form, shown only on a product Odoo does not
@@ -275,7 +280,9 @@ meet on Odoo's screens. Nothing of it is repeated here.
     transfer line, on an open or a done transfer alike; anyone else's write is
     refused. The freeze is not involved, no lot or quant follows from it, and
     a copy of the transfer does not carry it. The display switch (3.22.0) is
-    no part of this guard: hidden or shown, the same people write it.
+    no part of this guard: hidden or shown, the same people write it. Nor is
+    the kit display (3.23.0): `ezy_shipped_serials_shown` is computed, nobody
+    writes it.
 18. Serial numbers captured by the warehouse (added in 3.19.0).
     `ezy_warehouse_serials`, a boolean on the product template, off by
     default, refused nowhere: tracking may be turned on afterwards and the

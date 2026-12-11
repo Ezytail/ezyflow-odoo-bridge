@@ -346,7 +346,9 @@
         <strong>SN</strong> column of a delivery's <strong>Operations</strong>
         tab lists the serial numbers the warehouse recorded on the units as they shipped, written by
         the connector from the warehouse's shipped report, for every product whether or not Odoo
-        tracks it. In an export or a filter the field keeps its full name,
+        tracks it. On the delivery of a kit, every component line of the kit lists the serial
+        numbers of all the kit's components on that delivery, so that any line of the kit reads
+        them all; the kit's line on the sales order lists them too. In an export or a filter the field keeps its full name,
         <strong>Shipped serial numbers</strong>. They are information only: no lot is created, Odoo keeps no stock by them and the
         product's traceability is unchanged. Only the connector and administrators may write them.
     </p>

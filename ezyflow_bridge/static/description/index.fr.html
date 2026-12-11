@@ -375,7 +375,10 @@
         colonne <strong>NS</strong> de l'onglet <strong>Opérations</strong>
         d'une livraison liste les numéros de série que l'entrepôt a relevés sur les unités à leur
         expédition, écrits par le connecteur depuis le rapport d'expédition de l'entrepôt, pour tout
-        produit, qu'Odoo le suive ou non. Dans un export ou un filtre, le champ garde son nom
+        produit, qu'Odoo le suive ou non. Sur la livraison d'un kit, chaque ligne de composant du
+        kit liste les numéros de série de tous les composants du kit sur cette livraison, de sorte
+        que n'importe quelle ligne du kit les donne tous ; la ligne du kit sur la commande client
+        les liste aussi. Dans un export ou un filtre, le champ garde son nom
         complet, <strong>Numéros de série expédiés</strong>. C'est une information seulement : aucun lot n'est créé, Odoo
         ne tient aucun stock par ces numéros et la traçabilité du produit est inchangée. Seuls le
         connecteur et les administrateurs peuvent les écrire.
