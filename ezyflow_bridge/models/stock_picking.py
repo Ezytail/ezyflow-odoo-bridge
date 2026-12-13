@@ -33,8 +33,9 @@ class StockPicking(models.Model):
         store=True,
         readonly=False,
         help="The sales channel, a code such as WEB, PRO or B2B, copied down from "
-        "the sales order.",
+        "the sales order; the operation type's fixed channel when it has one.",
     )
+    ezy_fixed_channel = fields.Char(related="picking_type_id.ezy_fixed_channel")
     ezy_final_recipient_id = fields.Many2one(
         "res.partner",
         string="Final recipient",
@@ -57,12 +58,28 @@ class StockPicking(models.Model):
         for record in self.filtered("ezy_channel"):
             check_channel_codes(self.env, [record.ezy_channel], record.display_name)
 
-    @api.depends("sale_id.ezy_channel")
+    @api.depends("sale_id.ezy_channel", "picking_type_id")
     def _compute_ezy_channel(self):
         # Behaviour 3: copied down from the sales order when moves join the
-        # transfer (sale_id follows the moves) and when the order's channel changes.
+        # transfer (sale_id follows the moves) and when the order's channel changes;
+        # the operation type's fixed channel instead when it has one, on a
+        # transfer not yet offered, done or cancelled (ADR 0029, addendum
+        # 2026-12-13). A change of the fixed channel itself is applied by the
+        # operation type's write, not by this compute.
         for picking in self:
-            picking.ezy_channel = picking.sale_id.ezy_channel or picking.ezy_channel
+            fixed = picking.picking_type_id.ezy_fixed_channel
+            if not fixed:
+                picking.ezy_channel = picking.sale_id.ezy_channel or picking.ezy_channel
+            elif picking._ezy_takes_fixed_channel():
+                picking.ezy_channel = fixed
+            else:
+                picking.ezy_channel = picking.ezy_channel
+
+    def _ezy_takes_fixed_channel(self):
+        """Whether the transfer still takes its type's fixed channel: open and not
+        yet offered to the WMS."""
+        self.ensure_one()
+        return not self.ezy_wms_state and self.state not in ("done", "cancel")
 
     @api.depends("sale_id.ezy_final_recipient_id")
     def _compute_ezy_final_recipient(self):
@@ -82,9 +99,51 @@ class StockPicking(models.Model):
             for vals in vals_list:
                 if vals.get("ezy_wms_state"):
                     raise UserError(self._ezy_state_error_message())
+        for vals in vals_list:
+            if "ezy_channel" not in vals:
+                continue
+            type_id = vals.get("picking_type_id") or self.env.context.get(
+                "default_picking_type_id"
+            )
+            picking_type = self.env["stock.picking.type"].browse(type_id or [])
+            if not picking_type.ezy_fixed_channel:
+                continue
+            if vals["ezy_channel"]:
+                self._ezy_check_fixed_channel(picking_type, vals["ezy_channel"])
+            else:
+                # An empty channel sent along (a form, a copy of values) is
+                # no choice: the compute gives the transfer its type's channel,
+                # which an explicit value would keep it from doing.
+                del vals["ezy_channel"]
         return super().create(vals_list)
 
+    def _ezy_check_fixed_channel(self, picking_type, channel):
+        """Refuse a channel other than the operation type's fixed one on its
+        transfer (ADR 0029, addendum 2026-12-13): the fixed channel is the type's
+        word for the WMS, and the allow-list that would catch a wrong one is not
+        read on that type."""
+        fixed = picking_type.ezy_fixed_channel
+        if fixed and (channel or False) != fixed:
+            raise UserError(
+                self.env._(
+                    "The operation type %(type)s gives its transfers the fixed channel "
+                    "%(fixed)s; a transfer of it cannot carry %(channel)s. Change the "
+                    "operation type's fixed channel, or the transfer's operation type.",
+                    type=picking_type.display_name,
+                    fixed=fixed,
+                    channel=channel or self.env._("no channel"),
+                )
+            )
+
     def write(self, vals):
+        if "ezy_channel" in vals:
+            for picking in self:
+                picking_type = (
+                    self.env["stock.picking.type"].browse(vals["picking_type_id"])
+                    if vals.get("picking_type_id")
+                    else picking.picking_type_id
+                )
+                self._ezy_check_fixed_channel(picking_type, vals["ezy_channel"])
         if "ezy_wms_state" in vals and not self._ezy_user_drives_wms():
             self._ezy_check_person_may_set(vals["ezy_wms_state"])
         entering_ready = (
@@ -98,6 +157,13 @@ class StockPicking(models.Model):
             # nobody.
             entering_ready._ezy_schedule_wakeup()
         return result
+
+    def _ezy_set_channel(self, channel):
+        """The bridge's own write of the channel when an operation type's fixed
+        channel changes (ADR 0029, addendum 2026-12-13): past the guard of
+        write(), which refuses that write to everyone else. A private method,
+        so no caller reaches it over the API, and no context key opens it."""
+        return super().write({"ezy_channel": channel})
 
     def _ezy_schedule_wakeup(self):
         wakeup = self.env["ezyflow.wakeup"]

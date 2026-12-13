@@ -40,6 +40,12 @@ class TestLegacyGlue(EzyflowBridgeCase):
         self.out_type.write({"ezy_logistics_mode": "auto"})
         self.assertEqual(self.out_type.ezy_logistics_mode, "off", "a write cannot turn it on")
 
+    def test_the_fixed_channel_is_not_served(self):
+        # ADR 0029, addendum 2026-12-13: the legacy module owns the channel.
+        with self.assertRaises(ValidationError):
+            self.out_type.write({"ezy_fixed_channel": "MAQ"})
+        self.assertFalse(self.out_type.ezy_fixed_channel)
+
     def test_the_legacy_module_offers_the_assigned_delivery_and_the_bridge_reads_it(self):
         picking = self._delivery()
 

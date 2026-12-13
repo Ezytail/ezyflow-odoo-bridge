@@ -196,6 +196,12 @@
         offered, whatever the mode. The <strong>Channel allow-list</strong> next to it names the sales
         channels the type offers, as comma-separated codes; empty, it offers every channel. One
         warehouse can so serve the WMS for its web channel and keep its counter sales in Odoo.
+        A type may instead name a <strong>Fixed channel</strong>, such as MAQ for a mock-up before
+        shipment: every transfer of the type then carries that channel in place of its sales
+        order's, the channel the WMS receives, and the allow-list is not read. Nobody can change the
+        channel on such a transfer. Setting, changing or clearing it changes the open transfers of
+        the type not yet offered to the WMS; a transfer already offered, done or cancelled keeps the
+        channel it has.
     </p>
     <p>
         Lots and serial numbers travel both ways with the WMS: the connector writes them on the
@@ -481,7 +487,8 @@
         trust per product is the total. Between two reports, whenever a quantity on hand or a
         reservation changes in Odoo, the shops are told what Odoo holds and what its open transfers
         have reserved, per sales channel; a kit's availability follows its components and its bill of
-        materials. The bridge keeps the trace of those changes for seven days; the scheduled action
+        materials. A transfer of a type with a fixed channel reserves under that channel: a shop that
+        counts only some channels' reservations must list it too, or it may sell those units twice. The bridge keeps the trace of those changes for seven days; the scheduled action
         <strong>EzyFlow: purge the stock journal</strong> deletes the older ones every day.
     </p>
 

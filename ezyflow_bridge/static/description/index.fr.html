@@ -212,7 +212,12 @@
         champ <strong>Canaux autorisés</strong> à côté nomme les canaux de vente que le type propose,
         sous forme de codes séparés par des virgules ; vide, il propose tous les canaux. Un même
         entrepôt peut ainsi servir le WMS pour son canal web et garder ses ventes au comptoir dans
-        Odoo.
+        Odoo. Un type peut à la place nommer un <strong>Canal imposé</strong>, par exemple MAQ pour un
+        maquettage avant expédition : chaque transfert du type porte alors ce canal à la place de
+        celui de sa commande client, le canal que reçoit le WMS, et les canaux autorisés ne sont pas
+        lus. Personne ne peut changer le canal d'un tel transfert. Le renseigner, le modifier ou le
+        vider change les transferts ouverts du type pas encore proposés au WMS ; un transfert déjà
+        proposé, terminé ou annulé garde son canal.
     </p>
     <p>
         Les lots et numéros de série circulent dans les deux sens avec le WMS : le connecteur les
@@ -523,7 +528,9 @@
         WMS ; le chiffre fiable par produit est le total. Entre deux rapports, chaque fois qu'une
         quantité en stock ou une réservation change dans Odoo, les boutiques apprennent ce qu'Odoo
         détient et ce que ses transferts ouverts ont réservé, par canal de vente ; la disponibilité
-        d'un kit suit ses composants et sa nomenclature. Le bridge garde la trace de ces changements
+        d'un kit suit ses composants et sa nomenclature. Un transfert d'un type à canal imposé
+        réserve sous ce canal : une boutique qui ne compte les réservations que de certains canaux
+        doit l'y ajouter, sinon elle risque de vendre deux fois ces unités. Le bridge garde la trace de ces changements
         sept jours ; l'action planifiée <strong>EzyFlow : purge du journal de stock</strong> efface
         chaque jour les plus anciennes.
     </p>

@@ -18,6 +18,39 @@ Which bridge version each service release was built with, the pairing, is kept
 in the connector repository and no longer in this
 file.
 
+## 3.24.0
+
+An operation type can name a fixed channel: every transfer of the type then
+carries that channel in place of its sales order's, and the WMS receives it.
+A warehouse step that needs its own instructions, such as a mock-up before
+shipment, is so told apart from the order's sales channel.
+
+- `stock.picking.type`: `ezy_fixed_channel`, **Fixed channel** on the form
+  under the logistics mode, a channel code or empty. While it is set, the
+  **Channel allow-list** is hidden and not read: every transfer of the type
+  is offered under its logistics mode.
+- `stock.picking`: a transfer of such a type carries the fixed channel from
+  its creation, whatever its order's channel, and keeps it when the order's
+  channel changes. The channel is read-only on such a transfer, and another
+  value is refused.
+- Setting, changing or clearing the fixed channel changes the open transfers
+  of the type not yet offered to the WMS (cleared, they take their order's
+  channel back; a transfer without a sales order is left without one). A transfer already offered, done or cancelled keeps its
+  channel; nothing is sent again.
+- The reservations a transfer holds are reported under its channel, so under
+  the fixed one: a shop that counts only some channels' reservations must
+  list it.
+- The legacy glue refuses the setting: the legacy module keeps the channel.
+- No right, no migration. A minor.
+
+**For the administrator:** Optional. No migration. After the upgrade, open
+**Inventory**, **Configuration**, **Operation Types**, the type whose transfers
+need their own channel, and fill **Fixed channel** (the type must be a receipt
+or a delivery type with a logistics mode other than off). Check that its open
+transfers not yet offered show the new channel. If a shop counts only some
+channels' reservations, add the channel to its list. A restart is not needed
+beyond the module upgrade.
+
 ## 3.23.0
 
 On the delivery of a kit, every component line of the kit shows the shipped

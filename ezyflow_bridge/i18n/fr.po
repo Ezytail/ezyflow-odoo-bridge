@@ -17,6 +17,29 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #. module: ezyflow_bridge
+#: model:ir.model.fields,help:ezyflow_bridge.field_stock_picking__ezy_fixed_channel
+#: model:ir.model.fields,help:ezyflow_bridge.field_stock_picking_type__ezy_fixed_channel
+msgid ""
+"A channel code (such as MAQ) every transfer of this operation type carries "
+"in place of its sales order's, the channel the WMS receives. The channel "
+"allow-list is then not read: every transfer of the type is offered. Empty: a"
+" transfer carries its order's channel. Changing it moves the open transfers "
+"not yet offered to the WMS; the others keep their channel."
+msgstr ""
+"Un code de canal (par exemple MAQ) que porte chaque transfert de ce type "
+"d'opération à la place de celui de sa commande client, le canal que reçoit "
+"le WMS. Les canaux autorisés ne sont alors pas lus : chaque transfert du "
+"type est proposé. Vide : un transfert porte le canal de sa commande. Le "
+"modifier change les transferts ouverts pas encore proposés au WMS ; les "
+"autres gardent leur canal."
+
+#. module: ezyflow_bridge
+#: model:ir.model.fields,field_description:ezyflow_bridge.field_stock_picking__ezy_fixed_channel
+#: model:ir.model.fields,field_description:ezyflow_bridge.field_stock_picking_type__ezy_fixed_channel
+msgid "Fixed channel"
+msgstr "Canal imposé"
+
+#. module: ezyflow_bridge
 #: model:ir.model.fields,field_description:ezyflow_bridge.field_product_product__ezy_picture_withheld
 msgid "Picture withheld"
 msgstr "Image retenue"
@@ -25,6 +48,17 @@ msgstr "Image retenue"
 #: model:ir.model.fields,field_description:ezyflow_bridge.field_product_product__ezy_picture
 msgid "Published picture"
 msgstr "Image publiée"
+
+#. module: ezyflow_bridge
+#: code:addons/ezyflow_bridge/models/stock_picking.py:0
+msgid ""
+"The operation type %(type)s gives its transfers the fixed channel %(fixed)s;"
+" a transfer of it cannot carry %(channel)s. Change the operation type's "
+"fixed channel, or the transfer's operation type."
+msgstr ""
+"Le type d'opération %(type)s impose à ses transferts le canal %(fixed)s ; un"
+" de ses transferts ne peut pas porter %(channel)s. Modifiez le canal imposé "
+"du type d'opération, ou le type d'opération du transfert."
 
 #. module: ezyflow_bridge
 #: model:ir.model.fields,help:ezyflow_bridge.field_product_product__ezy_picture
@@ -271,12 +305,14 @@ msgstr "Ville : au plus 35 caractères"
 msgid ""
 "Comma-separated channel codes (such as WEB,PRO,B2B; capital letters, digits,"
 " hyphens, underscores) this operation type may offer to the WMS. Empty: "
-"every channel. A transfer whose channel is not listed stays in Odoo."
+"every channel. A transfer whose channel is not listed stays in Odoo. Not "
+"read when the operation type has a fixed channel."
 msgstr ""
 "Codes de canal séparés par des virgules (par exemple WEB,PRO,B2B ; lettres "
 "majuscules, chiffres, tirets, tirets bas) que ce type d'opération peut "
 "proposer au WMS. Vide : tous les canaux. Un transfert dont le canal n'est "
-"pas listé reste dans Odoo."
+"pas listé reste dans Odoo. Non lus quand le type d'opération a un canal "
+"imposé."
 
 #. module: ezyflow_bridge
 #: model:ir.model,name:ezyflow_bridge.model_res_company
@@ -1189,10 +1225,10 @@ msgstr ""
 #: model:ir.model.fields,help:ezyflow_bridge.field_stock_picking__ezy_channel
 msgid ""
 "The sales channel, a code such as WEB, PRO or B2B, copied down from the "
-"sales order."
+"sales order; the operation type's fixed channel when it has one."
 msgstr ""
 "Le canal de vente, un code tel que WEB, PRO ou B2B, recopié depuis la "
-"commande client."
+"commande client ; le canal imposé du type d'opération quand il en a un."
 
 #. module: ezyflow_bridge
 #: model:ir.model.fields,help:ezyflow_bridge.field_sale_order__ezy_channel
@@ -1438,6 +1474,11 @@ msgstr "un produit d'une autre société"
 
 #. module: ezyflow_bridge
 #: model_terms:ir.ui.view,arch_db:ezyflow_bridge.view_picking_type_form_ezyflow
+msgid "e.g. MAQ (empty: the order's channel)"
+msgstr "ex. MAQ (vide : le canal de la commande)"
+
+#. module: ezyflow_bridge
+#: model_terms:ir.ui.view,arch_db:ezyflow_bridge.view_picking_type_form_ezyflow
 msgid "e.g. WEB,PRO (empty: every channel)"
 msgstr "ex. WEB,PRO (vide : tous les canaux)"
 
@@ -1471,3 +1512,8 @@ msgstr "Afficher la colonne NS, les numéros de série expédiés par l'entrepô
 #: model_terms:ir.ui.view,arch_db:ezyflow_bridge.res_config_settings_view_form_ezyflow
 msgid "Show the SN column, the serial numbers the warehouse shipped, on the lines of a delivery and of a sales order. Off, the serial numbers are kept all the same. One choice for the whole database, whichever company is selected."
 msgstr "Afficher la colonne NS, les numéros de série expédiés par l'entrepôt, sur les lignes d'une livraison et d'une commande client. Désactivé, les numéros de série sont conservés tout de même. Un seul choix pour toute la base de données, quelle que soit la société sélectionnée."
+
+#. module: ezyflow_bridge
+#: code:addons/ezyflow_bridge/models/stock_picking.py:0
+msgid "no channel"
+msgstr "aucun canal"

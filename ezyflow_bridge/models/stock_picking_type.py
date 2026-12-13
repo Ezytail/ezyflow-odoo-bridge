@@ -22,7 +22,8 @@ PICKING_NAME_FIELDS = frozenset(
 
 class StockPickingType(models.Model):
     """The per-warehouse switch (ADR 0002): whether an operation type offers its
-    pickings to the WMS, and for which channels."""
+    pickings to the WMS, and for which channels; and the channel it may fix for
+    its own pickings (ADR 0029, addendum 2026-12-13)."""
 
     _inherit = "stock.picking.type"
 
@@ -39,7 +40,16 @@ class StockPickingType(models.Model):
         string="Channel allow-list",
         help="Comma-separated channel codes (such as WEB,PRO,B2B; capital letters, "
         "digits, hyphens, underscores) this operation type may offer to the WMS. "
-        "Empty: every channel. A transfer whose channel is not listed stays in Odoo.",
+        "Empty: every channel. A transfer whose channel is not listed stays in Odoo. "
+        "Not read when the operation type has a fixed channel.",
+    )
+    ezy_fixed_channel = fields.Char(
+        string="Fixed channel",
+        help="A channel code (such as MAQ) every transfer of this operation type "
+        "carries in place of its sales order's, the channel the WMS receives. The "
+        "channel allow-list is then not read: every transfer of the type is offered. "
+        "Empty: a transfer carries its order's channel. Changing it moves the open "
+        "transfers not yet offered to the WMS; the others keep their channel.",
     )
 
     @api.constrains("ezy_channels")
@@ -51,6 +61,14 @@ class StockPickingType(models.Model):
             codes = [code.strip() for code in (picking_type.ezy_channels or "").split(",")]
             check_channel_codes(
                 self.env, [code for code in codes if code], picking_type.display_name
+            )
+
+    @api.constrains("ezy_fixed_channel")
+    def _check_ezy_fixed_channel(self):
+        # As a person typed it, like the transfer's channel (ADR 0029).
+        for picking_type in self.filtered("ezy_fixed_channel"):
+            check_channel_codes(
+                self.env, [picking_type.ezy_fixed_channel], picking_type.display_name
             )
 
     @api.model_create_multi
@@ -65,10 +83,50 @@ class StockPickingType(models.Model):
         # sequence prefix inside its own write when the sequence code changes, so
         # the check runs once the whole write is done; a prefix edited on the
         # sequence itself is checked by ir.sequence.
+        moved = self.browse()
+        if "ezy_fixed_channel" in vals:
+            # A transfer whose channel is still to compute (created in this
+            # transaction) computes it under the setting it was created with,
+            # before the setting changes.
+            self.env["stock.picking"].flush_model(["ezy_channel"])
+            moved = self.filtered(
+                lambda picking_type: picking_type.ezy_fixed_channel
+                != (vals["ezy_fixed_channel"] or False)
+            )
         result = super().write(vals)
         if PICKING_NAME_FIELDS.intersection(vals):
             self._check_ezy_picking_name()
+        if moved:
+            moved._ezy_apply_fixed_channel()
         return result
+
+    def _ezy_apply_fixed_channel(self):
+        """Behaviour 3 (ADR 0029, addendum 2026-12-13): the open transfers of these
+        types not yet offered to the WMS take the type's fixed channel, or their
+        order's back when it is cleared (none for a transfer without a sales
+        order). An offered, done or cancelled transfer keeps the channel it has,
+        so nothing already sent is republished."""
+        pickings = (
+            self.env["stock.picking"]
+            .sudo()
+            .search(
+                [
+                    ("picking_type_id", "in", self.ids),
+                    ("ezy_wms_state", "=", False),
+                    ("state", "not in", ("done", "cancel")),
+                ]
+            )
+        )
+        by_channel = {}
+        for picking in pickings:
+            channel = (
+                picking.picking_type_id.ezy_fixed_channel or picking.sale_id.ezy_channel or False
+            )
+            if picking.ezy_channel != channel:
+                by_channel.setdefault(channel, pickings.browse())
+                by_channel[channel] |= picking
+        for channel, group in by_channel.items():
+            group._ezy_set_channel(channel)
 
     def _check_ezy_picking_name(self):
         """Refuse a receipt or delivery type in logistics mode whose sequence would
@@ -118,5 +176,9 @@ class StockPickingType(models.Model):
     def _ezy_offers_channel(self, channel):
         """Whether a transfer of this channel may be offered (behaviour 1)."""
         self.ensure_one()
+        if self.ezy_fixed_channel:
+            # Every transfer of the type carries the fixed channel; the
+            # allow-list is not read (ADR 0029, addendum 2026-12-13).
+            return True
         allowed = self._ezy_channel_allow_list()
         return not allowed or channel in allowed

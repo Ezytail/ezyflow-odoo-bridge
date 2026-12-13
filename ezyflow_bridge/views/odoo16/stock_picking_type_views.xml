@@ -12,9 +12,14 @@
             <field name="code" position="after">
                 <field name="ezy_logistics_mode" widget="radio" attrs="{'invisible': [('code', '=', 'internal')]}" />
                 <field
+                    name="ezy_fixed_channel"
+                    placeholder="e.g. MAQ (empty: the order's channel)"
+                    attrs="{'invisible': ['|', ('code', '=', 'internal'), ('ezy_logistics_mode', '=', 'off')]}"
+                />
+                <field
                     name="ezy_channels"
                     placeholder="e.g. WEB,PRO (empty: every channel)"
-                    attrs="{'invisible': ['|', ('code', '=', 'internal'), ('ezy_logistics_mode', '=', 'off')]}"
+                    attrs="{'invisible': ['|', '|', ('code', '=', 'internal'), ('ezy_logistics_mode', '=', 'off'), ('ezy_fixed_channel', '!=', False)]}"
                 />
             </field>
         </field>

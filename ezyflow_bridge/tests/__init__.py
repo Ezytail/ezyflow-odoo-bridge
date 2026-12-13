@@ -10,6 +10,7 @@ from . import (
     test_company_partner,
     test_constraints,
     test_delivery_status,
+    test_fixed_channel,
     test_freeze,
     test_fulfilment_rights,
     test_group_by,

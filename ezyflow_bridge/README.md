@@ -45,7 +45,8 @@ meet on Odoo's screens. Nothing of it is repeated here.
   Operation type: the logistics mode
   (`ezy_logistics_mode`: off, auto, manual) and the channel allow-list
   (`ezy_channels`, comma-separated channel codes, empty for every channel),
-  the per-warehouse switch. Transfer: the WMS state
+  the per-warehouse switch, and the fixed channel (`ezy_fixed_channel`, one
+  channel code or empty, since 3.24.0), behaviour 3. Transfer: the WMS state
   (`ezy_wms_state`, eight values, one field, no state on the moves),
   the hold (`ezy_hold`) and the channel (`ezy_channel`, copied down from the
   sales order). Partner and sales order: the channel, copied from the delivery
@@ -109,11 +110,25 @@ meet on Odoo's screens. Nothing of it is repeated here.
 
 1. Offer. When a move is reserved (fully or partially), the transfer goes to
    *ready for logistics* if its operation type is in auto mode and allows its
-   channel. Manual mode waits for a person (the *Offer to logistics* button);
+   channel; a type with a fixed channel allows every transfer, its allow-list
+   not read (3.24.0). Manual mode waits for a person (the *Offer to logistics* button);
    off never offers; internal transfers are never offered.
 2. Hold. A held transfer is never offered, whatever the mode.
 3. Channel copy-down: delivery address, sales order, transfer. Any well-formed
-   code is copied down, WEB as any other.
+   code is copied down, WEB as any other. Since 3.24.0 an operation type's
+   fixed channel (`ezy_fixed_channel`) replaces the order's on its transfers
+   while they are open and not yet offered: at creation, when the transfer's
+   type changes, and when the type's setting is set, changed or cleared (the
+   type's write moves those transfers; cleared, they get their order's channel
+   back, none without an order). An offered, done or cancelled transfer keeps the channel it has, the
+   order's later changes included. On a transfer whose type has one, the
+   channel is read-only on screen and any write or create of another value is
+   refused, whoever writes, with no context key past it (the type's update uses
+   the private `_ezy_set_channel`); an empty channel given on a create is
+   dropped so the fixed one applies. The connector never writes a
+   transfer's channel.
+   The stock journal (behaviour 15) breaks reservations down by the
+   transfer's channel, so by the fixed one. The glue refuses the setting.
 4. WMS state. One selection field on the transfer, eight values in hand-off
    order; Odoo sets ready, the connector writes the rest.
 5. Freeze. A transfer in sent, preparation to do, in progress, done, refused

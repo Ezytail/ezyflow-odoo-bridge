@@ -31,7 +31,8 @@
                 <field name="ezy_shipped_serials_shown" string="SN" optional="show" readonly="1" groups="ezyflow_bridge.group_ezy_shipped_serials" />
             </xpath>
             <xpath expr="//field[@name='picking_type_id']" position="after">
-                <field name="ezy_channel" attrs="{'readonly': [('state', 'in', ['cancel', 'done'])]}" />
+                <field name="ezy_fixed_channel" invisible="1" />
+                <field name="ezy_channel" attrs="{'readonly': ['|', ('state', 'in', ['cancel', 'done']), ('ezy_fixed_channel', '!=', False)]}" />
                 <field name="ezy_hold" attrs="{'readonly': [('state', 'in', ['cancel', 'done'])]}" />
                 <field name="ezy_final_recipient_id" attrs="{'readonly': [('state', 'in', ['cancel', 'done'])]}" />
             </xpath>
