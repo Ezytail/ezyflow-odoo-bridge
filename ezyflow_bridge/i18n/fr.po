@@ -17,6 +17,15 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #. module: ezyflow_bridge
+#: code:addons/ezyflow_bridge/models/stock_picking.py:0
+msgid ""
+"%(picking)s is the receipt of goods the warehouse received with nothing "
+"announced: it stays held, so it is never offered to the WMS."
+msgstr ""
+"%(picking)s est la réception de marchandises reçues par l'entrepôt sans "
+"annonce : elle reste bloquée, et n'est donc jamais proposée au WMS."
+
+#. module: ezyflow_bridge
 #: model:ir.model.fields,help:ezyflow_bridge.field_stock_picking__ezy_fixed_channel
 #: model:ir.model.fields,help:ezyflow_bridge.field_stock_picking_type__ezy_fixed_channel
 msgid ""
@@ -69,6 +78,35 @@ msgstr ""
 "L'image que le connecteur publie pour cette variante : son image propre, "
 "sinon celle de son produit, en 256 pixels, au format JPEG ou PNG de 256 Ko "
 "au plus."
+
+#. module: ezyflow_bridge
+#: code:addons/ezyflow_bridge/models/stock_picking.py:0
+msgid "The warehouse reception %(reception)s is already booked by %(picking)s."
+msgstr "La réception entrepôt %(reception)s est déjà enregistrée par %(picking)s."
+
+#. module: ezyflow_bridge
+#: code:addons/ezyflow_bridge/models/stock_picking.py:0
+msgid ""
+"The warehouse reception is written once, by the EzyFlow connector, on a "
+"receipt it creates for goods received with nothing announced; nobody else "
+"may set it, and nobody may change or clear it."
+msgstr ""
+"La réception entrepôt est écrite une seule fois, par le connecteur EzyFlow, "
+"sur une réception qu'il crée pour des marchandises reçues sans annonce ; "
+"personne d'autre ne peut la saisir, et personne ne peut la modifier ni "
+"l'effacer."
+
+#. module: ezyflow_bridge
+#: model:ir.model.fields,help:ezyflow_bridge.field_stock_picking__ezy_wms_reception
+msgid ""
+"The warehouse's number for the reception this receipt books: set by the "
+"EzyFlow connector on a receipt it created for goods the warehouse received "
+"with nothing announced, and never changed afterwards."
+msgstr ""
+"Le numéro que l'entrepôt donne à la réception que cette réception "
+"enregistre : écrit par le connecteur EzyFlow sur une réception qu'il a "
+"créée pour des marchandises reçues par l'entrepôt sans annonce, et jamais "
+"modifié ensuite."
 
 #. module: ezyflow_bridge
 #: model:ir.model.fields,help:ezyflow_bridge.field_product_product__ezy_picture_withheld
@@ -1386,6 +1424,11 @@ msgstr ""
 #: model:ir.model.fields.selection,name:ezyflow_bridge.selection__product_template__ezy_rotation_date_type__use_by
 msgid "Use-by date (DLC)"
 msgstr "Date limite de consommation (DLC)"
+
+#. module: ezyflow_bridge
+#: model:ir.model.fields,field_description:ezyflow_bridge.field_stock_picking__ezy_wms_reception
+msgid "Warehouse reception"
+msgstr "Réception entrepôt"
 
 #. module: ezyflow_bridge
 #: model:ir.model.fields,field_description:ezyflow_bridge.field_delivery_carrier__ezy_carrier_code

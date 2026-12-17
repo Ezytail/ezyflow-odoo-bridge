@@ -103,6 +103,13 @@ class StockPicking(models.Model):
         for picking in self:
             picking.move_ids.write({"textual_substate": picking.ezy_wms_state or ""})
 
+    def write(self, vals):
+        # ADR 0049 decision 5: the receipt of an unannounced reception stays
+        # held; the legacy flag the hold mirrors cannot lift it either.
+        if "is_blocked_for_logistics" in vals and not vals["is_blocked_for_logistics"]:
+            self._ezy_check_hold_kept()
+        return super().write(vals)
+
     @api.model_create_multi
     def create(self, vals_list):
         # The legacy module copies the channel down on its screens (an
@@ -118,6 +125,10 @@ class StockPicking(models.Model):
                 )
                 if channel:
                     vals["idcanal"] = channel
+            # ADR 0049 decision 5: the receipt of an unannounced reception is
+            # born held, on the legacy flag the legacy module's eligibility reads.
+            if vals.get("ezy_wms_reception"):
+                vals["is_blocked_for_logistics"] = True
         return super().create(vals_list)
 
     @api.depends("idcanal")

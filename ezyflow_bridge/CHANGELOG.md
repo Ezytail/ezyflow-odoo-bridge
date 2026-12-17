@@ -18,6 +18,36 @@ Which bridge version each service release was built with, the pairing, is kept
 in the connector repository and no longer in this
 file.
 
+## 3.25.0
+
+Goods the warehouse receives with nothing announced in Odoo now come in as a
+receipt. The connector creates the receipt for them, of the warehouse's
+receipt operation type, and validates it at once with the lots and serial
+numbers the warehouse recorded, once per reception of the warehouse.
+
+- `stock.picking`: `ezy_wms_reception`, **Warehouse reception**, the
+  warehouse's number for the reception a receipt books. Written by the
+  connector on the receipt it creates, shown on the transfer's form when set,
+  searchable, never copied. A company holds at most one transfer per
+  warehouse reception, guarded by a database index. It is set once, by the
+  connector, and never changed or cleared afterwards, by anyone, an
+  administrator included.
+- The receipt has no contact, comes from the vendor location, carries the
+  warehouse's reference as its source document, and is held, so it is never
+  offered to the WMS, even when a hold was not asked for. Nobody can lift its
+  hold. With the legacy logistics module, its lines are never marked ready
+  for logistics either.
+- No right, no migration. A minor.
+
+**For the administrator:** Optional, and recommended: below 3.25.0 the
+connector keeps refusing a warehouse report on goods Odoo did not announce,
+and those goods reach Odoo only through the next applied stock report. No
+migration; a restart is not needed beyond the module upgrade. Nothing is to
+configure: the receipt operation type of each warehouse the WMS serves is the
+one used. From then on, do not book by hand the goods the warehouse receives
+unannounced; the connector books them, and a hand-made receipt would count
+them twice.
+
 ## 3.24.0
 
 An operation type can name a fixed channel: every transfer of the type then

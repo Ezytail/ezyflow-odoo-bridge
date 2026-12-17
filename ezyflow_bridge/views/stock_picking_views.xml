@@ -38,8 +38,9 @@
             <xpath expr="//field[@name='picking_type_id']" position="after">
                 <field name="ezy_fixed_channel" invisible="1" />
                 <field name="ezy_channel" readonly="state in ('cancel', 'done') or ezy_fixed_channel" />
-                <field name="ezy_hold" readonly="state in ('cancel', 'done')" />
+                <field name="ezy_hold" readonly="state in ('cancel', 'done') or ezy_wms_reception" />
                 <field name="ezy_final_recipient_id" readonly="state in ('cancel', 'done')" />
+                <field name="ezy_wms_reception" readonly="1" invisible="not ezy_wms_reception" />
             </xpath>
         </field>
     </record>
@@ -72,6 +73,9 @@
         <field name="model">stock.picking</field>
         <field name="inherit_id" ref="stock.view_picking_internal_search" />
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="ezy_wms_reception" />
+            </xpath>
             <filter name="status" position="after">
                 <filter string="WMS state" name="ezy_wms_state" context="{'group_by': 'ezy_wms_state'}" />
             </filter>

@@ -3,7 +3,7 @@
     "name": "EzyFlow bridge: legacy glue",
     "summary": "Mirrors the EzyFlow bridge's fields onto the legacy logistics module's fields",
     # The bridge's version, bumped with it (ADR 0033, ADR 0035).
-    "version": "3.24.0",
+    "version": "3.25.0",
     "category": "Supply Chain",
     "author": "Ezytail",
     "website": "https://github.com/Ezytail/ezyflow-odoo-bridge",

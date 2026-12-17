@@ -179,8 +179,10 @@
         attente qu'une personne vérifie et applique depuis <strong>Inventaire physique</strong>, et
         Odoo n'annonce rien aux boutiques pour ce rapport. Activé, les quantités sont appliquées
         immédiatement aux quantités en stock, sauf si l'équipe EzyFlow a désactivé l'application de
-        son côté pour votre société. Les mouvements WMS, une réception ou une expédition enregistrée
-        par le WMS hors d'un document Odoo, sont toujours appliqués, quel que soit l'interrupteur.
+        son côté pour votre société. Les mouvements WMS, comme une expédition enregistrée par le WMS
+        hors d'un document Odoo, sont toujours appliqués, quel que soit l'interrupteur. Les
+        marchandises que l'entrepôt reçoit sans annonce dans Odoo entrent par une réception
+        (Utiliser, section 1).
     </p>
     <p>
         <strong>Documents</strong>. <strong>Rapport proforma</strong>, par société : le rapport de
@@ -359,6 +361,21 @@
         transfert indique ainsi quel lot est parti chez quel client, et lequel est entré.
     </p>
     <p>
+        Quand l'entrepôt reçoit des marchandises qu'aucune réception d'Odoo n'annonçait (une
+        livraison sans bon de commande, un retour que personne n'a créé, du stock trouvé en rayon),
+        le connecteur crée pour elles une réception et la valide aussitôt, avec les lots et numéros
+        de série que l'entrepôt a relevés. Cette réception est du type d'opération de réception de
+        l'entrepôt, sans contact, vient de l'emplacement fournisseur, porte la référence de
+        l'entrepôt en <strong>Document d'origine</strong> et son numéro de réception en
+        <strong>Réception entrepôt</strong>, et elle est bloquée : elle n'est jamais proposée au
+        WMS ; le numéro de réception n'est jamais modifié et le blocage ne peut pas être levé. Une réception de l'entrepôt donne une réception Odoo, jamais deux. Quand Odoo ne peut
+        pas enregistrer toute la réception (un produit qu'il ne connaît pas, un kit, un produit dont
+        il ne suit pas le stock, un produit suivi reçu sans lot ni numéro de série), le connecteur
+        ne crée rien et réessaie jusqu'à ce que la cause soit corrigée ; l'équipe EzyFlow voit quoi
+        corriger. N'enregistrez pas ces marchandises à la main : elles seraient comptées deux fois.
+        Une telle réception que vous annulez n'est pas recréée.
+    </p>
+    <p>
         Quand le connecteur valide un transfert, Odoo n'envoie rien à l'extérieur : ni
         <strong>E-mail de confirmation</strong>, ni <strong>Confirmation par SMS</strong>, quoi que
         disent ces deux paramètres de l'application Inventaire, et aucune étiquette n'est demandée au
@@ -519,8 +536,9 @@
         applique depuis <strong>Inventaire</strong>, <strong>Opérations</strong>,
         <strong>Inventaire physique</strong>. Un comptage en attente peut être appliqué sans risque
         juste après le rapport qui l'a écrit ; le rapport suivant redonne les quantités. Un mouvement
-        WMS, une réception ou une expédition que l'entrepôt a enregistrée hors d'un document Odoo, est
-        toujours appliqué, et efface le comptage en attente de l'emplacement qu'il touche.
+        WMS, comme une expédition que l'entrepôt a enregistrée hors d'un document Odoo, est toujours
+        appliqué, et efface le comptage en attente de l'emplacement qu'il touche. Les marchandises
+        que l'entrepôt reçoit sans annonce dans Odoo entrent par une réception (Utiliser, section 1).
     </p>
     <p>
         Le WMS tient le stock des lots et numéros de série. Odoo enregistre sur les transferts quel

@@ -16,12 +16,21 @@ Two legacy rules meet the bridge's on the move:
   never the bookkeeping. Under the glue, the connector's own calls are the
   logistics' and go through, and the bookkeeping always does: a validated,
   resized or unlinked line gives its reservation back to the quants.
+- the substate is the legacy module's eligibility: a move reserved on an
+  incoming or outgoing transfer takes ready for logistics, whatever the
+  blocked flag says. The receipt the connector books for an unannounced
+  reception (ADR 0049, a transfer holding a warehouse reception) is never
+  offered: its moves take the legacy "not concerned" substate instead,
+  where the legacy vocabulary has one for the state, else none.
 """
 from collections import defaultdict
 
 from odoo import models
 
 CONNECTOR_GROUP = "ezyflow_bridge.group_ezyflow_connector"
+
+# The legacy substate of a move no logistics process is concerned with.
+NOT_CONCERNED = "not_concerned"
 
 
 class StockMove(models.Model):
@@ -32,16 +41,28 @@ class StockMove(models.Model):
             return super().write(values)
         by_substate = defaultdict(lambda: self.env["stock.move"])
         for move in self:
-            by_substate[move.textual_substate or ""] |= move
+            # Homogeneous groups: the default substate below depends on
+            # whether the transfer holds a warehouse reception.
+            booked = bool(move.picking_id.ezy_wms_reception)
+            by_substate[(move.textual_substate or "", booked)] |= move
         result = True
-        for name, moves in by_substate.items():
+        for (name, booked), moves in by_substate.items():
             kept = dict(values)
-            if name:
+            if name and not booked:
                 same = moves._get_substate_by_text(state_val=values["state"], substate_name=name)
                 if same:
                     kept["substate_id"] = same.id
             result = super(StockMove, moves).write(kept) and result
         return result
+
+    def _get_default_substate_domain(self, state_val=False):
+        # ADR 0049 decision 5: the moves of a receipt holding a warehouse
+        # reception never take a logistics substate, so the legacy module never
+        # offers it; "not concerned" where the state has one, else no substate.
+        domain = super()._get_default_substate_domain(state_val=state_val)
+        if self and all(move.picking_id.ezy_wms_reception for move in self):
+            domain += [("name", "=", NOT_CONCERNED)]
+        return domain
 
     def _moves_to_exclude_from_mrp(self):
         if self.env.user.has_group(CONNECTOR_GROUP):

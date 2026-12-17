@@ -164,9 +164,10 @@
         connector writes every figure of the report as a pending count that a person reviews and
         applies from <strong>Physical Inventory</strong>, and Odoo tells the shops nothing for that
         report. On, the figures are applied to the quantities on hand at once, unless the EzyFlow
-        team has turned the application off on their side for your company. WMS movements, a
-        receipt or a despatch booked by the WMS outside an Odoo document, are always applied,
-        whatever the switch says.
+        team has turned the application off on their side for your company. WMS movements, such
+        as a despatch booked by the WMS outside an Odoo document, are always applied, whatever the
+        switch says. Goods the warehouse receives with nothing announced in Odoo come in as a
+        receipt (Run, section 1).
     </p>
     <p>
         <strong>Documents</strong>. <strong>Proforma report</strong>, per company: the sales order
@@ -333,6 +334,21 @@
         which lot went to which customer, and which came in.
     </p>
     <p>
+        When the warehouse receives goods that no receipt of Odoo announced (a delivery without a
+        purchase order, a return nobody created, stock found on a shelf), the connector creates a
+        receipt for them and validates it at once, with the lots and serial numbers the warehouse
+        recorded. The receipt is of the warehouse's receipt operation type, has no contact, comes
+        from the vendor location, carries the warehouse's reference as <strong>Source
+        Document</strong> and its reception number as <strong>Warehouse reception</strong>, and is
+        held, so it is never offered to the WMS; the reception number is never changed and the hold
+        cannot be lifted. One reception of the warehouse makes one receipt,
+        never two. When Odoo cannot book the whole reception (a product it does not know, a kit, a
+        product whose inventory it does not track, a tracked product received without a lot or
+        serial number), the connector creates nothing and tries again until the cause is fixed;
+        the EzyFlow team sees what to fix. Do not book such goods by hand: they would be counted
+        twice. Such a receipt that you cancel is not created again.
+    </p>
+    <p>
         When the connector validates a transfer, Odoo sends nothing outside: no
         <strong>Email Confirmation</strong>, no <strong>SMS Confirmation</strong>, whatever these two
         settings of the Inventory app say, and no label is asked from the delivery method's carrier.
@@ -478,8 +494,9 @@
         quantities on hand, or written as pending counts that someone reviews and applies from
         <strong>Inventory</strong>, <strong>Operations</strong>, <strong>Physical Inventory</strong>. A
         pending count is safe to apply right after the report that wrote it; the next report
-        restates the figures. A WMS movement, a receipt or a despatch the warehouse booked outside an
-        Odoo document, is always applied, and clears the pending count on the cell it touches.
+        restates the figures. A WMS movement, such as a despatch the warehouse booked outside an Odoo
+        document, is always applied, and clears the pending count on the cell it touches. Goods the
+        warehouse receives with nothing announced in Odoo come in as a receipt (Run, section 1).
     </p>
     <p>
         The WMS keeps the stock of lots and serial numbers. Odoo records which lot went where on the

@@ -48,8 +48,9 @@ meet on Odoo's screens. Nothing of it is repeated here.
   the per-warehouse switch, and the fixed channel (`ezy_fixed_channel`, one
   channel code or empty, since 3.24.0), behaviour 3. Transfer: the WMS state
   (`ezy_wms_state`, eight values, one field, no state on the moves),
-  the hold (`ezy_hold`) and the channel (`ezy_channel`, copied down from the
-  sales order). Partner and sales order: the channel, copied from the delivery
+  the hold (`ezy_hold`), the channel (`ezy_channel`, copied down from the
+  sales order) and the warehouse reception (`ezy_wms_reception`, since
+  3.25.0), behaviour 21. Partner and sales order: the channel, copied from the delivery
   address when the order is created, and the shop total with its flag
   (`ezy_shop_total`, `ezy_total_differs`, since 3.9.0). Partner: the
   company partner marker (`ezy_company_partner`, since 3.18.0), behaviour 16.
@@ -334,6 +335,29 @@ meet on Odoo's screens. Nothing of it is repeated here.
     order. The guard is never removed: a rebuilt registry class gets a fresh
     one. The tests lift Odoo's test-mode skip of the SMS and watch the
     carrier below the bridge.
+21. Warehouse reception (added in 3.25.0). `ezy_wms_reception` on the
+    transfer: the reception number of the warehouse that a receipt books,
+    written by the connector on a receipt it creates for goods the warehouse
+    received with nothing announced (an unannounced receipt), which it also
+    marks. Not copied, read-only on screen, shown on the transfer's
+    form when set and searchable. At most one transfer of a company holds a
+    given value: a partial unique index on `(company_id, ezy_wms_reception)`
+    where the value is set, created in the model's `init()` with raw SQL so
+    16 to 20 get the same one, and before it a check that refuses with a
+    readable message; an empty value is stored as unset and never collides.
+    Set once: the connector group alone sets it, at creation or on a transfer
+    without one; nobody changes or clears it afterwards, administrators,
+    superuser code and the connector included. The receipt is born held (the
+    hold is forced at creation, the legacy blocked flag too under the glue)
+    and its hold cannot be lifted by anyone (the field read-only on the form,
+    a write refused), so it is never offered (behaviour 2), by Odoo or by a
+    person; the connector confirms and validates it as any receipt. No right is added: the inventory user rights the group implies
+    create a transfer and its moves on every series. Under the legacy glue
+    the hold is the legacy module's blocked flag, which the glue refuses to
+    clear on such a receipt; since the legacy module's eligibility is the
+    move's substate, not that flag, the glue gives the moves of such a
+    receipt the legacy "not concerned" substate (none where the state has no
+    such one), so the legacy module never marks it ready for logistics.
 
 ## Conventions
 

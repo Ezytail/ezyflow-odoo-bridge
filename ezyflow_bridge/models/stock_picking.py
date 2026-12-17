@@ -1,6 +1,6 @@
 # Part of the EzyFlow connector for Odoo. See LICENSE in the repository root.
 from odoo import api, fields, models, release
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 from .contract import FROZEN_WMS_STATES, WMS_STATES, check_channel_codes
 
@@ -8,8 +8,9 @@ from .contract import FROZEN_WMS_STATES, WMS_STATES, check_channel_codes
 class StockPicking(models.Model):
     """The WMS state lives on the picking (ADR 0003); the picking decides
     whether it is offered (behaviours 1 and 2), whether it is frozen
-    (behaviour 5), who may touch its lines (behaviour 6) and runs no outward
-    step when the connector validates it (behaviour 20)."""
+    (behaviour 5), who may touch its lines (behaviour 6), runs no outward
+    step when the connector validates it (behaviour 20) and keeps the
+    warehouse reception of an unannounced receipt (behaviour 21)."""
 
     _inherit = "stock.picking"
 
@@ -26,6 +27,16 @@ class StockPicking(models.Model):
         string="Hold",
         copy=False,
         help="Keeps this transfer out of the WMS whatever its operation type says.",
+    )
+    ezy_wms_reception = fields.Char(
+        string="Warehouse reception",
+        copy=False,
+        # No index of its own: the partial unique index of init() serves the
+        # lookup by reception.
+        readonly=True,
+        help="The warehouse's number for the reception this receipt books: set by the "
+        "EzyFlow connector on a receipt it created for goods the warehouse received with "
+        "nothing announced, and never changed afterwards.",
     )
     ezy_channel = fields.Char(
         string="Channel",
@@ -93,12 +104,64 @@ class StockPicking(models.Model):
         for picking in self:
             picking.ezy_is_frozen = picking.ezy_wms_state in FROZEN_WMS_STATES
 
+    def init(self):
+        # Behaviour 21 (ADR 0049): one transfer per warehouse reception and
+        # company, guarded by the database whatever writes it; a transfer
+        # without a reception never collides. Raw SQL, so 16 to 20 get the same
+        # partial index; created once, kept across upgrades.
+        result = super().init()
+        self.env.cr.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS stock_picking_ezy_wms_reception_company_uniq
+            ON stock_picking (company_id, ezy_wms_reception)
+            WHERE ezy_wms_reception IS NOT NULL
+            """
+        )
+        return result
+
+    def _ezy_check_reception_free(self, reception, company_id):
+        """The readable refusal before the index's: a reception another transfer
+        of the company already holds."""
+        twin = self.sudo().search(
+            [
+                ("id", "not in", self.ids),
+                ("company_id", "=", company_id),
+                ("ezy_wms_reception", "=", reception),
+            ],
+            limit=1,
+        )
+        if twin:
+            raise ValidationError(
+                self.env._(
+                    "The warehouse reception %(reception)s is already booked by %(picking)s.",
+                    reception=reception,
+                    picking=twin.display_name,
+                )
+            )
+
     @api.model_create_multi
     def create(self, vals_list):
         if not self._ezy_user_drives_wms():
             for vals in vals_list:
                 if vals.get("ezy_wms_state"):
                     raise UserError(self._ezy_state_error_message())
+        for vals in vals_list:
+            if "ezy_wms_reception" in vals and not vals["ezy_wms_reception"]:
+                vals["ezy_wms_reception"] = False
+            if vals.get("ezy_wms_reception"):
+                # Behaviour 21: set by the connector only, on a receipt born held.
+                if not self._ezy_is_connector_writer():
+                    raise UserError(self._ezy_reception_error_message())
+                vals["ezy_hold"] = True
+                type_id = vals.get("picking_type_id") or self.env.context.get(
+                    "default_picking_type_id"
+                )
+                company_id = (
+                    vals.get("company_id")
+                    or self.env["stock.picking.type"].browse(type_id or []).company_id.id
+                    or self.env.company.id
+                )
+                self._ezy_check_reception_free(vals["ezy_wms_reception"], company_id)
         for vals in vals_list:
             if "ezy_channel" not in vals:
                 continue
@@ -146,6 +209,24 @@ class StockPicking(models.Model):
                 self._ezy_check_fixed_channel(picking_type, vals["ezy_channel"])
         if "ezy_wms_state" in vals and not self._ezy_user_drives_wms():
             self._ezy_check_person_may_set(vals["ezy_wms_state"])
+        if "ezy_wms_reception" in vals:
+            vals = dict(vals, ezy_wms_reception=vals["ezy_wms_reception"] or False)
+            # Behaviour 21: set once. A reception a transfer holds is never
+            # changed nor cleared, by anyone; an empty one is set by the
+            # connector only.
+            changed = self.filtered(
+                lambda picking: (picking.ezy_wms_reception or False) != vals["ezy_wms_reception"]
+            )
+            if changed.filtered("ezy_wms_reception") or (
+                changed and not self._ezy_is_connector_writer()
+            ):
+                raise UserError(self._ezy_reception_error_message())
+            if vals["ezy_wms_reception"]:
+                for picking in self:
+                    company_id = vals.get("company_id") or picking.company_id.id
+                    picking._ezy_check_reception_free(vals["ezy_wms_reception"], company_id)
+        if "ezy_hold" in vals and not vals["ezy_hold"]:
+            self._ezy_check_hold_kept()
         entering_ready = (
             vals.get("ezy_wms_state") == "ready_for_logistics"
             and self.filtered(lambda picking: picking.ezy_wms_state != "ready_for_logistics")
@@ -265,6 +346,7 @@ class StockPicking(models.Model):
         return (
             not self.ezy_wms_state
             and not self.ezy_hold
+            and not self.ezy_wms_reception
             and picking_type.code != "internal"
             and picking_type.ezy_logistics_mode == "auto"
             and picking_type._ezy_offers_channel(self.ezy_channel)
@@ -291,6 +373,7 @@ class StockPicking(models.Model):
                 state == "ready_for_logistics"
                 and not picking.ezy_wms_state
                 and not picking.ezy_hold
+                and not picking.ezy_wms_reception
                 and picking_type.code != "internal"
                 and picking_type.ezy_logistics_mode == "manual"
             )
@@ -303,6 +386,33 @@ class StockPicking(models.Model):
             "The WMS state is written by the EzyFlow connector. A person may only "
             "mark a transfer ready for logistics when its operation type is in "
             "manual mode, it is not held, and it is not an internal transfer."
+        )
+
+    def _ezy_check_hold_kept(self):
+        """Behaviour 21 (ADR 0049 decision 5): the receipt of an unannounced
+        reception stays held, so it is never offered to the WMS; nobody lifts
+        its hold, the connector and administrators included."""
+        booked = self.filtered("ezy_wms_reception")
+        if booked:
+            raise UserError(
+                self.env._(
+                    "%(picking)s is the receipt of goods the warehouse received with nothing "
+                    "announced: it stays held, so it is never offered to the WMS.",
+                    picking=booked[0].display_name,
+                )
+            )
+
+    @api.model
+    def _ezy_is_connector_writer(self):
+        """The one writer of the warehouse reception: the connector group."""
+        return self.env.user.has_group("ezyflow_bridge.group_ezyflow_connector")
+
+    @api.model
+    def _ezy_reception_error_message(self):
+        return self.env._(
+            "The warehouse reception is written once, by the EzyFlow connector, on a receipt "
+            "it creates for goods received with nothing announced; nobody else may set it, "
+            "and nobody may change or clear it."
         )
 
     def _ezy_check_lines_may_change(self):

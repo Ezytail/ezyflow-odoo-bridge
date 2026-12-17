@@ -180,6 +180,52 @@ class TestLegacyGlue(EzyflowBridgeCase):
         picking.invalidate_recordset()
         self.assertFalse(picking.ezy_hold)
 
+    def test_the_connector_s_unannounced_receipt_is_held_on_the_legacy_flag(self):
+        # ADR 0049: the receipt the connector creates for an unannounced
+        # reception is born held; the legacy module must not offer it.
+        destination = self.in_type.default_location_dest_id
+        picking = (
+            self.env["stock.picking"]
+            .with_user(self.connector_user)
+            .create(
+                {
+                    "picking_type_id": self.in_type.id,
+                    "location_id": self.supplier_location.id,
+                    "location_dest_id": destination.id,
+                    "origin": "REC-0042",
+                    "ezy_wms_reception": "D01-2026-17",
+                    "move_ids": [
+                        (
+                            0,
+                            0,
+                            {
+                                "product_id": self.product.id,
+                                **self.move_name(),
+                                "product_uom_qty": 3,
+                                "location_id": self.supplier_location.id,
+                                "location_dest_id": destination.id,
+                            },
+                        )
+                    ],
+                }
+            )
+        )
+        picking.with_user(self.connector_user).action_confirm()
+        picking.invalidate_recordset()
+
+        # Born held on the legacy flag too, though the connector did not ask,
+        # and never ready for logistics: the legacy module's eligibility is the
+        # substate, which reads not concerned on such a receipt.
+        self.assertTrue(picking.is_blocked_for_logistics)
+        self.assertTrue(picking.ezy_hold)
+        self.assertEqual(picking.state, "assigned")
+        self.assertEqual(picking.move_ids.mapped("textual_substate"), ["not_concerned"])
+        self.assertFalse(picking.ezy_wms_state)
+        with self.assertRaises(UserError), self.cr.savepoint():
+            picking.write({"is_blocked_for_logistics": False})
+        picking.invalidate_recordset()
+        self.assertTrue(picking.ezy_hold)
+
     def test_the_channel_mirrors_idcanal_on_partner_order_and_transfer(self):
         # The connector creates an order with its channel (S5); the glue
         # writes it on the legacy field and copies it down to the transfer as

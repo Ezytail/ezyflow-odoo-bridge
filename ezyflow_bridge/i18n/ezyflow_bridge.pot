@@ -16,6 +16,13 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: ezyflow_bridge
+#: code:addons/ezyflow_bridge/models/stock_picking.py:0
+msgid ""
+"%(picking)s is the receipt of goods the warehouse received with nothing "
+"announced: it stays held, so it is never offered to the WMS."
+msgstr ""
+
+#. module: ezyflow_bridge
 #: model:ir.model.fields,help:ezyflow_bridge.field_stock_picking__ezy_fixed_channel
 #: model:ir.model.fields,help:ezyflow_bridge.field_stock_picking_type__ezy_fixed_channel
 msgid ""
@@ -55,6 +62,27 @@ msgstr ""
 msgid ""
 "The picture the connector publishes for this variant: its own image, else "
 "its product's, at 256 pixels, as a JPEG or a PNG of at most 256 KB."
+msgstr ""
+
+#. module: ezyflow_bridge
+#: code:addons/ezyflow_bridge/models/stock_picking.py:0
+msgid "The warehouse reception %(reception)s is already booked by %(picking)s."
+msgstr ""
+
+#. module: ezyflow_bridge
+#: code:addons/ezyflow_bridge/models/stock_picking.py:0
+msgid ""
+"The warehouse reception is written once, by the EzyFlow connector, on a "
+"receipt it creates for goods received with nothing announced; nobody else "
+"may set it, and nobody may change or clear it."
+msgstr ""
+
+#. module: ezyflow_bridge
+#: model:ir.model.fields,help:ezyflow_bridge.field_stock_picking__ezy_wms_reception
+msgid ""
+"The warehouse's number for the reception this receipt books: set by the "
+"EzyFlow connector on a receipt it created for goods the warehouse received "
+"with nothing announced, and never changed afterwards."
 msgstr ""
 
 #. module: ezyflow_bridge
@@ -1472,6 +1500,11 @@ msgstr ""
 #. module: ezyflow_bridge
 #: model:ir.model.fields.selection,name:ezyflow_bridge.selection__product_template__ezy_rotation_date_type__use_by
 msgid "Use-by date (DLC)"
+msgstr ""
+
+#. module: ezyflow_bridge
+#: model:ir.model.fields,field_description:ezyflow_bridge.field_stock_picking__ezy_wms_reception
+msgid "Warehouse reception"
 msgstr ""
 
 #. module: ezyflow_bridge
