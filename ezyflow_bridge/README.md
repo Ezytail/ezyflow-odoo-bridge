@@ -49,8 +49,10 @@ meet on Odoo's screens. Nothing of it is repeated here.
   channel code or empty, since 3.24.0), behaviour 3. Transfer: the WMS state
   (`ezy_wms_state`, eight values, one field, no state on the moves),
   the hold (`ezy_hold`), the channel (`ezy_channel`, copied down from the
-  sales order) and the warehouse reception (`ezy_wms_reception`, since
-  3.25.0), behaviour 21. Partner and sales order: the channel, copied from the delivery
+  sales order), the warehouse reception (`ezy_wms_reception`, since
+  3.25.0), behaviour 21, and, on a receipt, the supplier delivery note
+  (`ezy_supplier_delivery_note`, at most 10 characters, not copied, since
+  3.26.0), behaviour 6. Partner and sales order: the channel, copied from the delivery
   address when the order is created, and the shop total with its flag
   (`ezy_shop_total`, `ezy_total_differs`, since 3.9.0). Partner: the
   company partner marker (`ezy_company_partner`, since 3.18.0), behaviour 16.
@@ -145,7 +147,12 @@ meet on Odoo's screens. Nothing of it is repeated here.
 6. Write guard. Only the connector user and administrators may change the
    lines of a frozen transfer (moves, detailed operations, quantities); the
    error names the state. Header changes and cancellation stay with people, so
-   a cancellation in Odoo still reaches the WMS.
+   a cancellation in Odoo still reaches the WMS. The supplier delivery note
+   (since 3.26.0) is frozen with the lines: a person's change of it on a frozen
+   transfer is refused, the value it holds may be written again. Above 10
+   characters it is refused for everyone (a constraint, no field size: Odoo 19
+   cuts a Char to its size before a constraint sees it). The form shows it on
+   receipts only, after the source document, read-only once frozen.
 7. Visibility. The WMS state is read-only in the transfer form and list; the
    sales order's delivery status shows the WMS values of its deliveries (refused
    wins, then cancelled, then the delivery touched last; a return of the order

@@ -18,6 +18,30 @@ Which bridge version each service release was built with, the pairing, is kept
 in the connector repository and no longer in this
 file.
 
+## 3.26.0
+
+A receipt carries the number of the supplier's delivery note, announced to the
+warehouse with the packages its lines were put in, so the dock receives a
+truck by package.
+
+- `stock.picking`: `ezy_supplier_delivery_note`, **Supplier delivery note** on
+  the form of a receipt, after the source document; hidden on other transfers.
+  At most 10 characters, the width the warehouse receives; a longer value is
+  refused. Not copied to a duplicate or a backorder, not tracked in the chatter.
+- Frozen with the lines: once the warehouse has the receipt, a person can no
+  longer change the note (read-only on the form, refused on a write); the
+  connector and administrators can.
+- No right, no migration. A minor.
+
+**For the administrator:** Optional. No migration. To announce a supplier's
+packages to the warehouse, set the receipt operation type's **Logistics
+mode** to **Manual** (or hold its receipts), put the receipt's lines in
+packages with **Put in Pack**, key **Supplier delivery note** on every receipt
+of the truck, then press **Offer to logistics**. After the upgrade, open a
+receipt and check that **Supplier delivery note** shows after the source
+document, and that a delivery does not show it. A restart is not needed beyond
+the module upgrade.
+
 ## 3.25.0
 
 Goods the warehouse receives with nothing announced in Odoo now come in as a

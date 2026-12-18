@@ -405,6 +405,23 @@
         ne tient aucun stock par ces numéros et la traçabilité du produit est inchangée. Seuls le
         connecteur et les administrateurs peuvent les écrire.
     </p>
+    <p>
+        Une réception peut annoncer à l'entrepôt les colis dans lesquels arrivent ses marchandises,
+        et le bon de livraison du fournisseur qui les accompagne, pour que le quai les reçoive colis
+        par colis. Passez le <strong>Mode logistique</strong> du type d'opération de réception à
+        <strong>Manuel</strong>, ou cochez <strong>Bloqué</strong> sur ses réceptions : en mode
+        <strong>Auto</strong>, une réception est proposée dès que sa commande fournisseur est
+        confirmée, avant que quiconque puisse la mettre en colis. Mettez les lignes de la réception
+        en colis avec <strong>Mettre en colis</strong> ; sur Odoo 19 et 20, un colis placé dans un
+        contenant annonce le contenant comme palette. Saisissez le numéro du bon de livraison du
+        fournisseur dans <strong>Bon de livraison fournisseur</strong> (10 caractères au plus), le
+        même sur chaque réception du camion, puis proposez la réception à la logistique. Une fois
+        la réception chez l'entrepôt (<strong>Envoyé à la logistique</strong>), ses colis et son bon
+        de livraison ne peuvent plus être modifiés, et rien de ce qui est saisi ensuite n'atteint
+        l'entrepôt. Quand l'entrepôt déclare les marchandises reçues, le connecteur les sort de
+        leurs colis, pour que le stock reste tenu par produit ; les colis restent dans Odoo, vides,
+        comme trace de ce qui a été annoncé.
+    </p>
 
     <h3>2. Commandes client venues d'une boutique</h3>
     <p>

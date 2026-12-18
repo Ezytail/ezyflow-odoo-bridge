@@ -374,6 +374,21 @@
         <strong>Shipped serial numbers</strong>. They are information only: no lot is created, Odoo keeps no stock by them and the
         product's traceability is unchanged. Only the connector and administrators may write them.
     </p>
+    <p>
+        A receipt can announce to the warehouse the packages its goods arrive in, and the supplier's
+        delivery note they travel with, so the dock receives them by package. Set the receipt
+        operation type's <strong>Logistics mode</strong> to <strong>Manual</strong>, or tick
+        <strong>Hold</strong> on its receipts: in <strong>Auto</strong> mode a receipt is offered as
+        soon as its purchase order is confirmed, before anyone can pack it. Put the receipt's lines
+        in packages with <strong>Put in Pack</strong>; on Odoo 19 and 20 a package placed in a
+        container announces the container as the pallet. Key the number of the supplier's delivery
+        note in <strong>Supplier delivery note</strong> (at most 10 characters), the same on every
+        receipt the truck carries, then offer the receipt to logistics. Once the warehouse has the
+        receipt (<strong>Sent to logistics</strong>), its packages and its note can no longer be
+        changed, and nothing keyed later reaches the warehouse. When the warehouse reports the goods
+        received, the connector takes them out of their packages, so the stock stays by product; the
+        packages stay in Odoo, empty, as the record of what was announced.
+    </p>
 
     <h3>2. Sales orders from a shop</h3>
     <p>

@@ -436,6 +436,15 @@ msgstr ""
 
 #. module: ezyflow_bridge
 #. odoo-python
+#: code:addons/ezyflow_bridge/models/stock_picking.py:0
+msgid ""
+"%(picking)s is frozen: its WMS state is '%(state)s', so the warehouse "
+"already has its supplier delivery note. Only the EzyFlow connector or an "
+"administrator may change it."
+msgstr ""
+
+#. module: ezyflow_bridge
+#. odoo-python
 #: code:addons/ezyflow_bridge/models/product_template.py:0
 msgid ""
 "%(product)s is not tracked by lots or by serial numbers, so it cannot have a"
@@ -1271,6 +1280,11 @@ msgid "Street and street 2: at most 35 characters each"
 msgstr ""
 
 #. module: ezyflow_bridge
+#: model:ir.model.fields,field_description:ezyflow_bridge.field_stock_picking__ezy_supplier_delivery_note
+msgid "Supplier delivery note"
+msgstr ""
+
+#. module: ezyflow_bridge
 #. odoo-python
 #: code:addons/ezyflow_bridge/models/stock_picking.py:0
 msgid ""
@@ -1355,6 +1369,15 @@ msgstr ""
 msgid ""
 "The name the WMS knows this delivery method by; the key the EzyFlow "
 "connector resolves a shop's shipping choice against."
+msgstr ""
+
+#. module: ezyflow_bridge
+#: model:ir.model.fields,help:ezyflow_bridge.field_stock_picking__ezy_supplier_delivery_note
+msgid ""
+"The number on the supplier's delivery note, the same on every receipt of "
+"one truck, at most 10 characters. Announced to the warehouse with the "
+"receipt's packages; it cannot be changed once the warehouse has the "
+"receipt."
 msgstr ""
 
 #. module: ezyflow_bridge
@@ -1469,6 +1492,14 @@ msgstr ""
 msgid ""
 "The shop total is set and differs from the order total beyond the currency's"
 " rounding: a tax or a fiscal position to check."
+msgstr ""
+
+#. module: ezyflow_bridge
+#. odoo-python
+#: code:addons/ezyflow_bridge/models/stock_picking.py:0
+msgid ""
+"The supplier delivery note of %(picking)s is %(note)s: at most %(length)s "
+"characters, the width the warehouse receives."
 msgstr ""
 
 #. module: ezyflow_bridge

@@ -4,13 +4,18 @@ from odoo.exceptions import UserError, ValidationError
 
 from .contract import FROZEN_WMS_STATES, WMS_STATES, check_channel_codes
 
+# Reflex's width for the supplier delivery note number. The field carries no
+# size: Odoo 19 cuts a Char to its size before a constraint sees it.
+SUPPLIER_DELIVERY_NOTE_LENGTH = 10
+
 
 class StockPicking(models.Model):
     """The WMS state lives on the picking (ADR 0003); the picking decides
     whether it is offered (behaviours 1 and 2), whether it is frozen
-    (behaviour 5), who may touch its lines (behaviour 6), runs no outward
-    step when the connector validates it (behaviour 20) and keeps the
-    warehouse reception of an unannounced receipt (behaviour 21)."""
+    (behaviour 5), who may touch its lines and its supplier delivery note
+    (behaviour 6), runs no outward step when the connector validates it
+    (behaviour 20) and keeps the warehouse reception of an unannounced
+    receipt (behaviour 21)."""
 
     _inherit = "stock.picking"
 
@@ -57,6 +62,13 @@ class StockPicking(models.Model):
         "relay point; copied down from the sales order.",
     )
     ezy_logistics_mode = fields.Selection(related="picking_type_id.ezy_logistics_mode")
+    ezy_supplier_delivery_note = fields.Char(
+        string="Supplier delivery note",
+        copy=False,
+        help="The number on the supplier's delivery note, the same on every receipt "
+        "of one truck, at most 10 characters. Announced to the warehouse with the "
+        "receipt's packages; it cannot be changed once the warehouse has the receipt.",
+    )
     ezy_is_frozen = fields.Boolean(
         string="Frozen for the WMS",
         compute="_compute_ezy_is_frozen",
@@ -68,6 +80,20 @@ class StockPicking(models.Model):
     def _check_ezy_channel(self):
         for record in self.filtered("ezy_channel"):
             check_channel_codes(self.env, [record.ezy_channel], record.display_name)
+
+    @api.constrains("ezy_supplier_delivery_note")
+    def _check_ezy_supplier_delivery_note(self):
+        for record in self.filtered("ezy_supplier_delivery_note"):
+            if len(record.ezy_supplier_delivery_note) > SUPPLIER_DELIVERY_NOTE_LENGTH:
+                raise ValidationError(
+                    self.env._(
+                        "The supplier delivery note of %(picking)s is %(note)s: at most "
+                        "%(length)s characters, the width the warehouse receives.",
+                        picking=record.display_name,
+                        note=record.ezy_supplier_delivery_note,
+                        length=SUPPLIER_DELIVERY_NOTE_LENGTH,
+                    )
+                )
 
     @api.depends("sale_id.ezy_channel", "picking_type_id")
     def _compute_ezy_channel(self):
@@ -227,6 +253,8 @@ class StockPicking(models.Model):
                     picking._ezy_check_reception_free(vals["ezy_wms_reception"], company_id)
         if "ezy_hold" in vals and not vals["ezy_hold"]:
             self._ezy_check_hold_kept()
+        if "ezy_supplier_delivery_note" in vals:
+            self._ezy_check_supplier_delivery_note_may_change(vals["ezy_supplier_delivery_note"])
         entering_ready = (
             vals.get("ezy_wms_state") == "ready_for_logistics"
             and self.filtered(lambda picking: picking.ezy_wms_state != "ready_for_logistics")
@@ -413,6 +441,32 @@ class StockPicking(models.Model):
             "The warehouse reception is written once, by the EzyFlow connector, on a receipt "
             "it creates for goods received with nothing announced; nobody else may set it, "
             "and nobody may change or clear it."
+        )
+
+    def _ezy_check_supplier_delivery_note_may_change(self, note):
+        """The supplier delivery note is frozen with the lines (ADR 0048): the
+        warehouse was announced the note the receipt had when it was offered.
+        The connector user and administrators are not bound; the note as it
+        stands may be written again."""
+        if self._ezy_user_drives_wms():
+            return
+        frozen = self.filtered(
+            lambda picking: picking.ezy_is_frozen
+            and (picking.ezy_supplier_delivery_note or False) != (note or False)
+        )
+        if not frozen:
+            return
+        picking = frozen[0]
+        raise UserError(
+            self.env._(
+                "%(picking)s is frozen: its WMS state is '%(state)s', so the warehouse "
+                "already has its supplier delivery note. Only the EzyFlow connector or "
+                "an administrator may change it.",
+                picking=picking.display_name,
+                state=picking._fields["ezy_wms_state"].convert_to_export(
+                    picking.ezy_wms_state, picking
+                ),
+            )
         )
 
     def _ezy_check_lines_may_change(self):

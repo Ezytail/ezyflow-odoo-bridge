@@ -30,6 +30,7 @@ from . import (
     test_shop_total,
     test_stock_journal,
     test_stock_settings,
+    test_supplier_delivery_note,
     test_template_identity,
     test_unannounced_receipt,
     test_variant_picture,
